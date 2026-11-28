@@ -70,3 +70,11 @@ It exits 1 when a record line (including `Status:`) is missing, or when the stat
 "not complete" while a read failed, did not match, or the post-deploy check is pending, empty, `?`, unknown,
 unavailable or has no read time. It exits 2 on bad usage. Wiring it into the seat's refusal of "complete" is
 fleet task 1303 (`live-checks-pack`); that task should call this script.
+
+## Items that read misses ("no new live_failed miss")
+
+A seat cannot read fleetd's misses. For such an item, write the read as
+`connector.read` on `connector:fleetd:GET /misses?class=live_failed&squad=homeassistant`,
+ask for it with `need`, and keep the record's status "ready for merge, not complete" with the
+post-deploy check not "pending" only once someone with that read has quoted it. Never write
+"complete" on a record whose post-deploy line is still pending.
