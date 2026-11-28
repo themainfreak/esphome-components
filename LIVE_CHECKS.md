@@ -73,8 +73,22 @@ fleet task 1303 (`live-checks-pack`); that task should call this script.
 
 ## Items that read misses ("no new live_failed miss")
 
-A seat cannot read fleetd's misses. For such an item, write the read as
-`connector.read` on `connector:fleetd:GET /misses?class=live_failed&squad=homeassistant`,
-ask for it with `need`, and keep the record's status "ready for merge, not complete" with the
-post-deploy check not "pending" only once someone with that read has quoted it. Never write
-"complete" on a record whose post-deploy line is still pending.
+A seat cannot read fleetd's misses. For such an item, ask for the read with `need`: capability
+`connector.read`, target `connector:fleetd:GET /misses?class=live_failed&squad=homeassistant`.
+That target names the capability to request; it is not a connector the seat can call (the squad's
+only listed connector is `homeassistant`). Do not try to call it, and do not count that as a failed read.
+Keep Status "ready for merge, not complete" while the post-deploy check is "pending"; fill the
+post-deploy line only once someone with that read has quoted it with its read time.
+Never write "complete" on a record whose post-deploy line is still pending.
+
+Example record for a misses item:
+
+```
+Live items: no new live_failed miss for squad homeassistant
+Expected: no new live_failed miss for squad homeassistant after the deploy
+Read 1: connector:homeassistant GET /api/config at 2026-11-27T10:00:00Z -> {"state": "RUNNING"} (matches: yes)
+Post-deploy check: no new live_failed miss for squad homeassistant -> pending
+Synced and healthy (GitOps) / previous build ready to reflash (firmware): n/a, documentation only
+Undos: git revert of the merge commit
+Status: ready for merge, not complete
+```
