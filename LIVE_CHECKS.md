@@ -92,3 +92,11 @@ Synced and healthy (GitOps) / previous build ready to reflash (firmware): n/a, d
 Undos: git revert of the merge commit
 Status: ready for merge, not complete
 ```
+
+Notes on the example:
+
+- "Read 1" is whatever pre-deploy read your task really has; the one shown is only a stand-in. If no read can
+  run before the deploy, say so. The misses item itself is only the pending post-deploy line.
+- The Undos line fits a documentation-only change. A record for a firmware or home change still needs the
+  step-6 undos: `git revert` plus the Argo sync (or reflashing the previous build), and the Home Assistant
+  backup restore.

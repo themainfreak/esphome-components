@@ -97,3 +97,22 @@ def test_empty_expected_or_synced_refused_when_complete(old: str, empty: str) ->
     text = rec().replace(old, old.split(":")[0] + ":" + empty)
     assert check(text)
     assert not check(text.replace("Status: complete", "Status: ready for merge, not complete"))
+
+
+def _misses_example() -> str:
+    from pathlib import Path
+
+    doc = (Path(__file__).parents[2] / "LIVE_CHECKS.md").read_text()
+    section = doc.split("Example record for a misses item:", 1)[1]
+    return section.split("```")[1].removeprefix("\n")
+
+
+def test_doc_misses_example_is_accepted() -> None:
+    assert check(_misses_example()) == []
+
+
+def test_doc_misses_example_refused_when_complete() -> None:
+    block = _misses_example().replace(
+        "Status: ready for merge, not complete", "Status: complete"
+    )
+    assert check(block)
