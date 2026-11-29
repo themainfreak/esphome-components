@@ -103,8 +103,15 @@ Notes on the example:
 
 ## Items that read the Kodi box state ("Kodi media_player idle")
 
-HA has no `media_player.kodi` or `media_player.kodi_box` entity (both return 404). The `homeassistant`
-connector already allows `GET /api/states/*`, so no new access is needed. Read the Kodi box with
-`GET /api/states/sensor.kodi_box_now_playing` instead: state `off` and `speed` 0 mean idle. Home Assistant
-cannot show a running Moonlight stream; that and the box's own reads (`host.read` on the CoreELEC host)
-need their own request.
+HA has no `media_player.kodi` or `media_player.kodi_box` entity. Read 2026-11-29 03:46 UTC through the
+`homeassistant` connector: `GET /api/states/media_player.kodi` and `GET /api/states/media_player.kodi_box` both
+returned 404 `Entity not found.`
+Read the box with `GET /api/states/sensor.kodi_box_now_playing` instead. Idle is state `off` with attribute
+`speed` 0 (empty `title` and `media_type`). Any other state, or `speed` not 0, means playing. `unavailable`,
+`unknown` or a failed read is a failed read, not idle.
+Reading, 2026-11-29 03:46 UTC: state `off`, `speed` 0, `title` "", `media_type` "", last_changed
+2026-11-27T15:27:42Z. So the Kodi box was idle then.
+That connector belongs to squad homeassistant; a seat without it (such as media's) asks squad homeassistant for
+the read (a subtask) and does not call it itself. Home Assistant cannot show a running Moonlight stream, and the
+box's own reads need `host.read` on `host:coreelec-am6b` (a `need` filed by the asking run; no connector covers
+it). Squad media owns the box.
