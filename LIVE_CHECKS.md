@@ -115,3 +115,10 @@ That connector belongs to squad homeassistant; a seat without it (such as media'
 the read (a subtask) and does not call it itself. Home Assistant cannot show a running Moonlight stream, and the
 box's own reads need `host.read` on `host:coreelec-am6b` (a `need` filed by the asking run; no connector covers
 it). Squad media owns the box.
+
+## Items that read the entity registry ("entity_registry/list")
+
+The entity registry list is a websocket command in Home Assistant, not a REST path. The `homeassistant`
+connector allows it read-only as `WS /config/entity_registry/list` (and `WS /homeassistant/expose_entity/list`).
+`GET /config/entity_registry/list` is refused (it matches no allow rule, and HA has no such REST path): do not
+call it, and do not file a `connector.read` need for it. Use the `WS` read and quote it with its read time.
