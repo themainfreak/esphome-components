@@ -100,3 +100,11 @@ Notes on the example:
 - The Undos line fits a documentation-only change. A record for a firmware or home change still needs the
   step-6 undos: `git revert` plus the Argo sync (or reflashing the previous build), and the Home Assistant
   backup restore.
+
+## Items that read the Kodi box state ("Kodi media_player idle")
+
+HA has no `media_player.kodi` or `media_player.kodi_box` entity (both return 404). The `homeassistant`
+connector already allows `GET /api/states/*`, so no new access is needed. Read the Kodi box with
+`GET /api/states/sensor.kodi_box_now_playing` instead: state `off` and `speed` 0 mean idle. Home Assistant
+cannot show a running Moonlight stream; that and the box's own reads (`host.read` on the CoreELEC host)
+need their own request.
