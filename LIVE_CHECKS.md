@@ -122,3 +122,17 @@ The entity registry list is a websocket command in Home Assistant, not a REST pa
 connector allows it read-only as `WS /config/entity_registry/list` (and `WS /homeassistant/expose_entity/list`).
 `GET /config/entity_registry/list` is refused (it matches no allow rule, and HA has no such REST path): do not
 call it, and do not file a `connector.read` need for it. Use the `WS` read and quote it with its read time.
+
+## Review: live acceptance items (miss 708, `approved_without_live_proof`)
+
+Miss 708 (task 44, `home` at feaa12b15539): an earlier verdict (1684) listed live items and the approving
+verdict (2389) dropped them. The squad's review loadout therefore applies these rules to every change with a
+live surface (firmware here under `esphome/**`, `platformio.ini`, `sdkconfig.defaults*`; any `home` deploy path):
+
+1. The review lists `live_acceptance` items: each live item of the task's criteria, with its read-only read
+   and its expected value (entity and value), or states "none" with the reason the change has no live surface.
+2. An approval carries forward every live item an earlier verdict of the same change listed. It may drop one
+   only by naming it and saying why it no longer applies; a silent drop is itself a refusal.
+3. An approval without a `live_acceptance` list, or without the completion record block above in the PR body,
+   is not given for a change with a live surface: the verdict is "ready for merge, not complete" at best.
+4. A live item with no read-only read is raised (step 2 above, `need`), not skipped.
