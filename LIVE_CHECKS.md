@@ -130,9 +130,18 @@ verdict (2389) dropped them. The squad's review loadout therefore applies these 
 live surface (firmware here under `esphome/**`, `platformio.ini`, `sdkconfig.defaults*`; any `home` deploy path):
 
 1. The review lists `live_acceptance` items: each live item of the task's criteria, with its read-only read
-   and its expected value (entity and value), or states "none" with the reason the change has no live surface.
+   and its expected value (entity and value; for an item with no entity, such as "no new live_failed miss",
+   the read named by the need or post-deploy-check route above), or states "none" with the reason the change
+   has no live surface.
 2. An approval carries forward every live item an earlier verdict of the same change listed. It may drop one
-   only by naming it and saying why it no longer applies; a silent drop is itself a refusal.
-3. An approval without a `live_acceptance` list, or without the completion record block above in the PR body,
-   is not given for a change with a live surface: the verdict is "ready for merge, not complete" at best.
-4. A live item with no read-only read is raised (step 2 above, `need`), not skipped.
+   only by naming it and saying why it no longer applies; a silent drop is a refusal.
+3. A change with a live surface and no `live_acceptance` list, or no completion record block above in the PR
+   body, is refused (verdict "reject"), not approved. Once the items are listed and the record shows "ready
+   for merge, not complete", the reviewer may approve; completion stays the member's to claim after the
+   post-deploy read.
+4. A live item with no read-only read is raised (a `need`, see the live-check steps above), not skipped.
+
+`script/check_review_verdict.py VERDICT.json [EARLIER.json ...]` enforces rules 1-3 on a verdict's JSON
+(`decision`, `live_surface`, `live_acceptance`, `none_reason`, `dropped`); tests are in
+`tests/script/test_check_review_verdict.py`. The reviewer's own loadout is fleet-owned: the change that makes
+fleetd's reviewer instructions carry these rules is outside this repo (the subtask request was refused: task 2769 has no parent task).
