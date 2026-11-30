@@ -141,7 +141,13 @@ live surface (firmware here under `esphome/**`, `platformio.ini`, `sdkconfig.def
    post-deploy read.
 4. A live item with no read-only read is raised (a `need`, see the live-check steps above), not skipped.
 
-`script/check_review_verdict.py VERDICT.json [EARLIER.json ...]` enforces rules 1-3 on a verdict's JSON
-(`decision`, `live_surface`, `live_acceptance`, `none_reason`, `dropped`); tests are in
-`tests/script/test_check_review_verdict.py`. The reviewer's own loadout is fleet-owned: the change that makes
-fleetd's reviewer instructions carry these rules is outside this repo (the subtask request was refused: task 2769 has no parent task).
+`script/check_review_verdict.py VERDICT.json [EARLIER.json ...] [--record PR_BODY.txt]` enforces rules 1-3 on a
+verdict in the reviewer's format (`verdict` approve or reject, `live_surface` true or false, `live_acceptance`
+items with `check`, `how`, `pass`, `none_reason`, `dropped` items with `check`, `why`). It fails closed on a
+missing or unknown `verdict` or `live_surface`, and on a malformed earlier verdict. With `--record` it also runs
+`script/check_completion_record.py` on the PR body. Tests: `tests/script/test_check_review_verdict.py`.
+
+Status of the loadout: the reviewer's instructions and the point where fleetd accepts an approval are
+fleet-owned and are not in this repo, so this repo cannot wire the checker in. The subtask request to squad
+fleet was refused (task 2769 has no parent task); the main must route it. Until it is wired, the reviewer or
+the merge queue runs the checker by hand on a live-surface change.
