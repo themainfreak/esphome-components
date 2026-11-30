@@ -122,3 +122,32 @@ The entity registry list is a websocket command in Home Assistant, not a REST pa
 connector allows it read-only as `WS /config/entity_registry/list` (and `WS /homeassistant/expose_entity/list`).
 `GET /config/entity_registry/list` is refused (it matches no allow rule, and HA has no such REST path): do not
 call it, and do not file a `connector.read` need for it. Use the `WS` read and quote it with its read time.
+
+## Review: live acceptance items (miss 708, `approved_without_live_proof`)
+
+Miss 708 (task 44, `home` at feaa12b15539): an earlier verdict (1684) listed live items and the approving
+verdict (2389) dropped them. The squad's review loadout therefore applies these rules to every change with a
+live surface (firmware here under `esphome/**`, `platformio.ini`, `sdkconfig.defaults*`; any `home` deploy path):
+
+1. The review lists `live_acceptance` items: each live item of the task's criteria, with its read-only read
+   and its expected value (entity and value; for an item with no entity, such as "no new live_failed miss",
+   the read named by the need or post-deploy-check route above), or states "none" with the reason the change
+   has no live surface.
+2. An approval carries forward every live item an earlier verdict of the same change listed. It may drop one
+   only by naming it and saying why it no longer applies; a silent drop is a refusal.
+3. A change with a live surface and no `live_acceptance` list, or no completion record block above in the PR
+   body, is refused (verdict "reject"), not approved. Once the items are listed and the record shows "ready
+   for merge, not complete", the reviewer may approve; completion stays the member's to claim after the
+   post-deploy read.
+4. A live item with no read-only read is raised (a `need`, see the live-check steps above), not skipped.
+
+`script/check_review_verdict.py VERDICT.json [EARLIER.json ...] [--record PR_BODY.txt]` enforces rules 1-3 on a
+verdict in the reviewer's format (`verdict` approve or reject, `live_surface` true or false, `live_acceptance`
+items with `check`, `how`, `pass`, `none_reason`, `dropped` items with `check`, `why`). It fails closed on a
+missing or unknown `verdict` or `live_surface`, and on a malformed earlier verdict. With `--record` it also runs
+`script/check_completion_record.py` on the PR body. Tests: `tests/script/test_check_review_verdict.py`.
+
+Status of the loadout: the reviewer's instructions and the point where fleetd accepts an approval are
+fleet-owned and are not in this repo, so this repo cannot wire the checker in. The subtask request to squad
+fleet was refused (task 2769 has no parent task); the main must route it. Until it is wired, the reviewer or
+the merge queue runs the checker by hand on a live-surface change.
