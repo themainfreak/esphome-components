@@ -137,3 +137,11 @@ review and before any report:
   "ready for merge, not complete" until someone quotes that read.
 - Before you report, run `python3 script/check_completion_record.py <file>` on the record and stop on a
   non-zero exit.
+
+## Rounds exhausted on a missing live read (miss 759)
+
+Miss 759 (task 2852, `esphome-components` PR 59): the review ran out of rounds because the change was called
+complete before its live items were read ("?"). Before the first `merge_ready`, the PR body must already hold
+the completion record with a quoted `Read 1` (or the reason none can run) and an `Expected:` line. If the record
+is missing, do not ask for the review: run the reads first. A record that the checker rejects (exit 1) is not
+"ready for review" either. Example record: `docs/live-reads/live-checks-miss-759.md`.
