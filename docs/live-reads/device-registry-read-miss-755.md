@@ -22,9 +22,9 @@ Status: ready for merge, not complete
 
 ## Task 2882 (miss 764): close note
 
-- Asked: `connector_call` `homeassistant`, `WS /config/device_registry/list` (method `WS`; the `GET` form in the brief is refused by the keeper before it reaches the connector, because a path may not contain spaces).
-- Read again at the end of this task: refused, HTTP 403, "not allowed on connector homeassistant". The connector's allow rules are the REST reads (`/api/config`, `/api/services`, `/api/states`, `/api/history/period`, `/api/logbook`) plus `WS /backup/info`, `WS /config/entity_registry/list` and `WS /homeassistant/expose_entity/list`.
-- Why it stays refused: the one fix is a single read-only allow rule, `WS /config/device_registry/list`, in the fleetd connector config (not in this repo). This seat cannot read or edit that config. `gap_propose` `set_connector` was refused (it needs the full connector object, and only the allow rules may change). The `connector.admin` need (1238, joined to 1231, task 2872) ended failed and task 2872 was abandoned, so no one applied the rule.
-- Step done: the exact rule was named and the request filed; nothing wider was asked for.
-- Open step: the connector's owner applies that one rule. Then the read is method `WS`, path `/config/device_registry/list`.
+- Working call form: `connector_call` `homeassistant`, method `WS`, path `/config/device_registry/list`. The brief's form (method `GET`, path `WS /config/device_registry/list`) is refused by the keeper before the connector. Read 2026-12-01 22:15 UTC (task 3005), refused (HTTP 403): "the path is one line with no spaces or fragment".
+- Read 2026-12-01 22:15 UTC (task 3005), method `WS`, path `/config/device_registry/list`: refused, HTTP 403: "WS /config/device_registry/list is not allowed on connector homeassistant: only GET /api/config, GET /api/services, GET /api/states, GET /api/states/*, GET /api/history/period, GET /api/history/period/*, GET /api/logbook, GET /api/logbook/*, WS /backup/info, WS /config/entity_registry/list, WS /homeassistant/expose_entity/list".
+- Why it stays refused: the one fix is a single read-only allow rule, `WS /config/device_registry/list`, in the fleetd connector config (not in this repo). The earlier `connector.admin` need (1238, joined to 1231, task 2872) ended failed and task 2872 was abandoned.
+- Fresh request: subtask 3006, filed to the fleet squad (repo fleet-next) by task 3005, for that single rule. Its holder is the fleet squad.
+- Open step: once subtask 3006 merges, read with the working call form above; it must return 2xx.
 - Undo: `git revert` of this documentation commit.
