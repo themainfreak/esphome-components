@@ -50,10 +50,10 @@
 If user exposed functionality or configuration variables are added/changed:
   - [ ] Documentation added/updated in [esphome.io](https://github.com/esphome/esphome.io).
 
-## Live checks (squad homeassistant; see LIVE_CHECKS.md)
+## Live checks (squad homeassistant changes only; other PRs delete this section)
 
-Fill this block before review. Write each live item's expected entity and value now. Keep the status "ready for
-merge, not complete" until every post-deploy read has run and matched. Check it with
+The format and rules are in LIVE_CHECKS.md (the single source; this block is a copy of its record). Fill this block before review. Write each live item's expected entity and value now. Keep the status "ready for
+merge, not complete" until every post-deploy read has run and matched. Replace the block in place; do not leave it beneath another record. Quote only the state or value a read needs, never names, rooms or hosts. Read 1 needs a read time and `(matches: yes)`; Expected and Undos must be non-empty. Check it with
 `python3 script/check_completion_record.py <file>`.
 
 ```
