@@ -49,3 +49,19 @@
 
 If user exposed functionality or configuration variables are added/changed:
   - [ ] Documentation added/updated in [esphome.io](https://github.com/esphome/esphome.io).
+
+## Live checks (squad homeassistant; see LIVE_CHECKS.md)
+
+Fill this block before review. Write each live item's expected entity and value now. Keep the status "ready for
+merge, not complete" until every post-deploy read has run and matched. Check it with
+`python3 script/check_completion_record.py <file>`.
+
+```
+Live items:
+Expected:
+Read 1:
+Post-deploy check:
+Synced and healthy (GitOps) / previous build ready to reflash (firmware):
+Undos:
+Status: ready for merge, not complete
+```
