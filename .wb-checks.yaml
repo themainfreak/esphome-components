@@ -10,3 +10,8 @@ checks:
     run: |
       set -eu
       python -m compileall -q esphome script
+  - name: completion-record-gate
+    timeout: 120
+    run: |
+      set -eu
+      python script/check_live_checks_gate.py

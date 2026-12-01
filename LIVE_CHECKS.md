@@ -122,3 +122,13 @@ The entity registry list is a websocket command in Home Assistant, not a REST pa
 connector allows it read-only as `WS /config/entity_registry/list` (and `WS /homeassistant/expose_entity/list`).
 `GET /config/entity_registry/list` is refused (it matches no allow rule, and HA has no such REST path): do not
 call it, and do not file a `connector.read` need for it. Use the `WS` read and quote it with its read time.
+
+## Before you ask for review (miss 709)
+
+Miss 709 (task 2769, PR 49): the change was called complete while its live check read "?". Before
+`merge_ready`, save the completion record (above) to a file and run
+`python3 script/check_completion_record.py <file>`. Exit 0 proves the record has every line, a non-empty
+Expected value ("none" only when Live items is none) and, for any "complete" claim, matching reads and a timed post-deploy read; it does not prove the reads match live.
+Keep Status "ready for merge, not complete" until a later run has read the post-deploy check.
+For a live item with no read-only read, file the `need` in the first round: capability `connector.read`,
+target as in the misses section above.
