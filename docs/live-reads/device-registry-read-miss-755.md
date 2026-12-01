@@ -9,23 +9,22 @@ A live acceptance item asked for `GET /api/config/device_registry/list` on the `
 - The connector's allow rules are fleet config (fleetd connector config), owned by the fleet squad, not part of this repo. At the read of 2026-12-01T23:24:10Z the refusal named `WS /config/entity_registry/list` and `WS /homeassistant/expose_entity/list` among the allowed rules. The rule list may have changed since.
 - The one fix is one more read-only rule, `WS /config/device_registry/list`. Nothing wider.
 
-## History of requests
+## Requests and routes (one record)
 
-- Task 2850: a `need` (kind `connector.admin`) was filed to the fleet squad. Its request ID was not known at the time of task 2850; it was later identified as need 1238 (see next bullet).
-- Task 2882: that need (1238, joined to 1231, task 2872) ended failed and task 2872 was abandoned. No one applied the rule.
-- Tasks 2850 and 2875: `gap_propose` `set_connector` was refused each time ("only connector homeassistant's allow rules change, nothing else of it"). The seat cannot read the stored connector object, so it cannot send a copy that differs only in `allow`.
-
-## Pending request
-
-This PR filed no request. Need 1238/1231 (task 2872) failed and task 2872 is abandoned. `docs/live-reads/lg-tv-home-197.md` records need 1232 (gap 530) for the same `WS /config/device_registry/list` read; its status was not read from this seat and may still be open. The next run that needs the read must check need 1232 first and file a new `need` for `connector.read` on `connector:homeassistant` (fleet squad as holder) only if 1232 is closed or failed, quoting the new id here.
+- Task 2850 filed a `need` (kind `connector.admin`) to the fleet squad. Task 2872's need 1238 (joined to 1231) ended failed and task 2872 was abandoned. The ids 1231 and 1238 belong to that failed chain: treat them as closed, not as an open request.
+- Tasks 2850 and 2875: `gap_propose` `set_connector` was refused each time with "only connector homeassistant's allow rules change, nothing else of it". The seat cannot read the stored connector object, so it cannot send a copy that differs only in `allow`.
+- Need 1232 (gap 530) is the LG TV task's request for the same read (see `docs/live-reads/lg-tv-home-197.md`). Its state cannot be read from this seat (no need-read tool). Rule: one request for one rule. Whoever next holds a need-read tool reads 1232 first; if it is open, join it; if closed or failed, file one `need` for `connector.read` on `connector:homeassistant` and quote its id here.
+- Scope: the GET path in the task title is not a real Home Assistant endpoint. `WS /config/device_registry/list` is the same read-only registry data, in the same form as the allowed `WS /config/entity_registry/list`. It is not a wider right. The `GET /api/config/device_registry/list` form stays refused for good.
 
 ## Completion record
+
+This is the only completion block in this file.
 
 ```
 Live items: WS /config/device_registry/list on the homeassistant connector answers instead of being refused
 Expected: the call returns the device registry list (a successful result)
-Read 1: connector_call homeassistant WS /config/device_registry/list at 2026-12-01T23:24:10Z (task 3023) -> refused, HTTP 403 "not allowed on connector homeassistant: only GET /api/config, ... WS /config/entity_registry/list, WS /homeassistant/expose_entity/list" (matches: no)
-Post-deploy check: pending, the rule is not applied
+Read 1: connector_call homeassistant WS /config/device_registry/list at 2026-12-01T23:52:55Z (task 3036) -> refused, HTTP 403 "WS /config/device_registry/list is not allowed on connector homeassistant: only GET /api/config, GET /api/services, GET /api/states, GET /api/states/*, GET /api/history/period, GET /api/history/period/*, GET /api/logbook, GET /api/logbook/*, WS /backup/info, WS /config/entity_registry/list, WS /homeassistant/expose_entity/list" (matches: no)
+Post-deploy check: pending, the rule is not applied (open request: need 1232 / gap 530, state not read)
 Synced and healthy (GitOps) / previous build ready to reflash (firmware): n/a, documentation only
 Undos: git revert of the merge commit
 Status: ready for merge, not complete
