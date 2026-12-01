@@ -123,6 +123,14 @@ connector allows it read-only as `WS /config/entity_registry/list` (and `WS /hom
 `GET /config/entity_registry/list` is refused (it matches no allow rule, and HA has no such REST path): do not
 call it, and do not file a `connector.read` need for it. Use the `WS` read and quote it with its read time.
 
+## Items that read the device registry ("device_registry/list")
+
+The device registry list is also a websocket command, not a REST path: HA has no `/api/config/device_registry/list`
+(miss 763 refused it, and a REST allow rule would only return 404). The `homeassistant` connector has no allow
+rule for the websocket form yet; it needs one read-only rule, `WS /config/device_registry/list`, beside
+`WS /config/entity_registry/list`. Do not file a `connector.read` need for the REST path; ask for the `WS` rule.
+Until it is applied, a read of the device registry stays a failed read.
+
 ## Run the reads before the report (miss 739)
 
 Miss 739 (task 511, `home` PR 201): the change was called complete, then its live acceptance read "?" after
