@@ -116,3 +116,29 @@ def test_doc_misses_example_refused_when_complete() -> None:
         "Status: ready for merge, not complete", "Status: complete"
     )
     assert check(block)
+
+
+def _template_block() -> str:
+    from pathlib import Path
+
+    text = (Path(__file__).parents[2] / ".github" / "PULL_REQUEST_TEMPLATE.md").read_text()
+    return text.split("## Live checks", 1)[1].split("```")[1].removeprefix("\n")
+
+
+def test_template_block_matches_live_checks_block() -> None:
+    from pathlib import Path
+
+    doc = (Path(__file__).parents[2] / "LIVE_CHECKS.md").read_text()
+    assert _template_block() == doc.split("```\n")[1]
+
+
+def test_unfilled_template_block_refused() -> None:
+    assert check(_template_block())
+
+
+def test_complete_record_above_template_block_refused() -> None:
+    assert any("more than one" in p for p in check(rec() + "\n" + _template_block()))
+
+
+def test_empty_undos_refused() -> None:
+    assert any("Undos" in p for p in check(rec().replace("Undos: git revert", "Undos:")))

@@ -57,7 +57,12 @@ def check(text: str) -> list[str]:
         if not any(line.lower().startswith(key.lower()) for line in lines)
     ]
     statuses = [line for line in lines if line.lower().startswith("status:")]
-    if statuses and re.fullmatch(
+    if len(statuses) > 1:
+        problems.append("more than one 'Status:' line: keep a single record")
+    for line in lines:
+        if line.lower().startswith("undos:") and not line.split(":", 1)[1].strip().strip("\"'`"):
+            problems.append("empty 'Undos:' line")
+    if len(statuses) == 1 and re.fullmatch(
         r"status:\s*ready for merge, not complete\.?", statuses[-1], re.I
     ):
         return problems

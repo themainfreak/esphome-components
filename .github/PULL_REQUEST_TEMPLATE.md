@@ -52,16 +52,15 @@ If user exposed functionality or configuration variables are added/changed:
 
 ## Live checks (squad homeassistant changes only; other PRs delete this section)
 
-The format and rules are in LIVE_CHECKS.md (the single source; this block is a copy of its record). Fill this block before review. Write each live item's expected entity and value now. Keep the status "ready for
-merge, not complete" until every post-deploy read has run and matched. Replace the block in place; do not leave it beneath another record. Quote only the state or value a read needs, never names, rooms or hosts. Read 1 needs a read time and `(matches: yes)`; Expected and Undos must be non-empty. Check it with
-`python3 script/check_completion_record.py <file>`.
+The rules and the record format are in [LIVE_CHECKS.md](../LIVE_CHECKS.md), the single source. The block below is a second maintained copy of its record block: a test (`tests/script/test_check_completion_record.py`) fails when the two differ. Fill the block in place before review and keep only one `Status:` line; never leave it beneath another record. Write each live item's expected entity and value now. Keep the status "ready for merge, not complete" until every post-deploy read has run and matched. Quote only the state or value a read needs (entity ids only where the read needs them), never names, rooms or hosts.
+`python3 script/check_completion_record.py <file>` checks the record format: required lines, a non-empty Undos line, one Status line, matching reads, and the post-deploy read time and output. Read 1 and its read time are still required by LIVE_CHECKS.md. The script does not run in CI.
 
 ```
-Live items:
-Expected:
-Read 1:
-Post-deploy check:
-Synced and healthy (GitOps) / previous build ready to reflash (firmware):
-Undos:
-Status: ready for merge, not complete
+Live items: <each live item from the acceptance criteria, or "none">
+Expected: <per live item, the entity and the value, written before the review>
+Read 1: <connector path> at <read time> -> <quoted output> (matches: yes/no)
+Post-deploy check: <entity and value that must be seen> -> <read time and quoted output, or "pending">
+Synced and healthy (GitOps) / previous build ready to reflash (firmware): <quote or name>
+Undos: <per step 6>
+Status: <ready for merge, not complete | complete>
 ```
