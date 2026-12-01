@@ -45,20 +45,3 @@ Synced and healthy (GitOps) / previous build ready to reflash (firmware): n/a, d
 Undos: git revert of this commit
 Status: ready for merge, not complete
 ```
-
-## Task 2850 rework after the live acceptance failed
-
-- Read again: `WS /config/device_registry/list` on `homeassistant` is refused (HTTP 403, 11 rules, none for it). The rule is still not applied.
-- `gap_propose` `set_connector` with id, base_url and the 11 rules plus the new one was refused again: "only connector homeassistant's allow rules change, nothing else of it". The seat cannot match the stored object (query lists, description), so it cannot file the change.
-- Open step, for the connector's owner: add `WS /config/device_registry/list` (read-only, nothing wider). The old `GET /api/config/device_registry/list` stays refused; HA has no such REST path.
-- Undo: `git revert` of this documentation commit.
-
-```
-Live items: WS /config/device_registry/list on the homeassistant connector answers instead of being refused
-Expected: the call returns the device registry list (a successful result)
-Read 1: refused, HTTP 403 "not allowed on connector homeassistant" (this run, 2026-12-01)
-Post-deploy check: pending, the rule is not applied
-Synced and healthy (GitOps) / previous build ready to reflash (firmware): n/a, documentation only
-Undos: git revert of this commit
-Status: ready for merge, not complete
-```
