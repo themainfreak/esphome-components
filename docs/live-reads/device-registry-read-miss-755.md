@@ -6,8 +6,8 @@ A live acceptance item asked for `GET /api/config/device_registry/list` on the `
 
 - Home Assistant has no REST endpoint at that path. Its device registry list is a websocket command (`config/device_registry/list`), like the entity registry list the connector already allows as `WS /config/entity_registry/list`. Source: Home Assistant developer docs, "WebSocket API" (https://developers.home-assistant.io/docs/api/websocket); the REST API docs (https://developers.home-assistant.io/docs/api/rest) list no registry endpoint.
 - The `GET /api/config/device_registry/list` form stays refused for good. The `WS` form is the one to read: method `WS`, path `/config/device_registry/list`.
-- The connector's allow rules are fleet config (fleetd connector config), owned by the fleet squad, not part of this repo. Today it has 11 rules: the REST reads (`/api/config`, `/api/services`, `/api/states`, `/api/history/period`, `/api/logbook`) plus `WS /backup/info`, `WS /config/entity_registry/list` and `WS /homeassistant/expose_entity/list`.
-- The one fix is a 12th read-only rule, `WS /config/device_registry/list`. Nothing wider.
+- The connector's allow rules are fleet config (fleetd connector config), owned by the fleet squad, not part of this repo. At the read of 2026-12-01T23:24:10Z it allowed: the REST reads (`/api/config`, `/api/services`, `/api/states`, `/api/history/period`, `/api/logbook`) plus `WS /backup/info`, `WS /config/entity_registry/list` and `WS /homeassistant/expose_entity/list`.
+- The one fix is one more read-only rule, `WS /config/device_registry/list`. Nothing wider.
 
 ## History of requests
 
@@ -17,7 +17,7 @@ A live acceptance item asked for `GET /api/config/device_registry/list` on the `
 
 ## Pending request
 
-None is pending. No open need, subtask or gap covers this rule: need 1238/1231 failed and task 2872 is abandoned. This document change files none; the next run that needs the read must file a new `need` for `connector.read` on `connector:homeassistant`, rule `WS /config/device_registry/list`, naming the fleet squad as holder, and quote its id here.
+This PR filed no request. Need 1238/1231 (task 2872) failed and task 2872 is abandoned. `docs/live-reads/lg-tv-home-197.md` records need 1232 (gap 530) for the same `WS /config/device_registry/list` read; its status was not read from this seat and may still be open. The next run that needs the read must check need 1232 first and file a new `need` for `connector.read` on `connector:homeassistant` (fleet squad as holder) only if 1232 is closed or failed, quoting the new id here.
 
 ## Completion record
 
