@@ -96,7 +96,9 @@ def test_bulleted_lines_checked() -> None:
 def test_empty_expected_or_synced_refused_when_complete(old: str, empty: str) -> None:
     text = rec().replace(old, old.split(":")[0] + ":" + empty)
     assert check(text)
-    assert not check(text.replace("Status: complete", "Status: ready for merge, not complete"))
+    relaxed = check(text.replace("Status: complete", "Status: ready for merge, not complete"))
+    # Synced may be pending before the deploy; Expected must always be written down.
+    assert bool(relaxed) == old.startswith("Expected")
 
 
 def _misses_example() -> str:
@@ -116,3 +118,14 @@ def test_doc_misses_example_refused_when_complete() -> None:
         "Status: ready for merge, not complete", "Status: complete"
     )
     assert check(block)
+
+
+def test_not_complete_with_pending_post_deploy_and_expected_ok() -> None:
+    assert check(rec(post="pending", status="ready for merge, not complete")) == []
+
+
+def test_not_complete_still_needs_expected_value() -> None:
+    text = rec(post="pending", status="ready for merge, not complete").replace(
+        "Expected: sensor.x = on", "Expected: ?"
+    )
+    assert any("expected value" in p for p in check(text))

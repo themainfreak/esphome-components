@@ -125,12 +125,10 @@ call it, and do not file a `connector.read` need for it. Use the `WS` read and q
 
 ## Before you ask for review (miss 709)
 
-Miss 709 (task 2769, `esphome-components` PR 49): the review ran out of rounds and the change was then called
-complete while its live check read "?". To avoid the same loop, before `merge_ready`:
-
-1. Put the completion record block in the PR body with the Expected line filled in (entity and value).
-2. Save the block to a file and run `python3 script/check_completion_record.py <file>`; it must exit 0.
-3. Keep Status "ready for merge, not complete" in the PR. Only a later run that has read the post-deploy
-   check, quoted it with its read time and seen it match may write "complete".
-4. If a live item has no read-only read (for example a fleetd miss count), file the `need` described above
-   in the first round instead of leaving the item to the review.
+Miss 709 (task 2769, PR 49): the change was called complete while its live check read "?". Before
+`merge_ready`, save the completion record (above) to a file and run
+`python3 script/check_completion_record.py <file>`. Exit 0 proves the record has every line, a non-empty
+Expected value and, for any "complete" claim, real timed reads; it does not prove the reads match live.
+Keep Status "ready for merge, not complete" until a later run has read the post-deploy check.
+For a live item with no read-only read, file the `need` in the first round: capability `connector.read`,
+target as in the misses section above.

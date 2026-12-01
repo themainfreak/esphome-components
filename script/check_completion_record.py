@@ -56,6 +56,12 @@ def check(text: str) -> list[str]:
         for key in REQUIRED
         if not any(line.lower().startswith(key.lower()) for line in lines)
     ]
+    # Even a "not complete" record must say what the live read should show.
+    for line in lines:
+        if line.lower().startswith("expected:") and (
+            re.sub(r"^[^:]*:", "", line).strip().strip("\"'`").lower() in FAILED_READS + ("pending",)
+        ):
+            problems.append(f"expected value is empty or pending: {line}")
     statuses = [line for line in lines if line.lower().startswith("status:")]
     if statuses and re.fullmatch(
         r"status:\s*ready for merge, not complete\.?", statuses[-1], re.I
