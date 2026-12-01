@@ -198,3 +198,41 @@ def test_placeholder_bullet_undos_refused() -> None:
 
 def test_matches_yes_with_note_accepted() -> None:
     assert check(rec(m="yes, quoted above")) == []
+
+
+def test_failed_read_refused_even_when_not_complete() -> None:
+    assert check(rec(read="?", post="pending", status="ready for merge, not complete"))
+
+
+def _miss_759_record() -> str:
+    from pathlib import Path
+
+    doc = (Path(__file__).parents[2] / "docs/live-reads/live-checks-miss-759.md").read_text()
+    return doc.split("```")[1].removeprefix("\n")
+
+
+def test_miss_759_record_accepted() -> None:
+    assert check(_miss_759_record()) == []
+
+
+def test_miss_759_record_refused_when_complete() -> None:
+    assert check(
+        _miss_759_record().replace("Status: ready for merge, not complete", "Status: complete")
+    )
+
+
+def _miss_755_record() -> str:
+    from pathlib import Path
+
+    doc = (Path(__file__).parents[2] / "docs/live-reads/device-registry-read-miss-755.md").read_text()
+    return doc.split("```")[1].removeprefix("\n")
+
+
+def test_miss_755_record_accepted() -> None:
+    assert check(_miss_755_record()) == []
+
+
+def test_miss_755_record_refused_when_complete() -> None:
+    assert check(
+        _miss_755_record().replace("Status: ready for merge, not complete", "Status: complete")
+    )

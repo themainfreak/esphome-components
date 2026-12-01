@@ -126,3 +126,26 @@ The entity registry list is a websocket command in Home Assistant, not a REST pa
 connector allows it read-only as `WS /config/entity_registry/list` (and `WS /homeassistant/expose_entity/list`).
 `GET /config/entity_registry/list` is refused (it matches no allow rule, and HA has no such REST path): do not
 call it, and do not file a `connector.read` need for it. Use the `WS` read and quote it with its read time.
+
+## Run the reads before the report (miss 739)
+
+Miss 739 (task 511, `home` PR 201): the change was called complete, then its live acceptance read "?" after
+the merge. The reviewer and the tie-break both refused it because no live read had been run. So, before the
+review and before any report:
+
+- Run every read of step 3 that can run now, through the `homeassistant` connector, and paste the quoted
+  output with its read time into the record. "Not run" is not a read.
+- Write the record's `Expected:` line (entity and value) before the review, not after it.
+- If an item's read is not reachable from the seat (for example a miss count), file the `need` named in the
+  misses section above in the first run, not after the review rounds are spent; the status stays
+  "ready for merge, not complete" until someone quotes that read.
+- Before you report, run `python3 script/check_completion_record.py <file>` on the record and stop on a
+  non-zero exit.
+
+## Rounds exhausted on a missing live read (miss 759)
+
+Miss 759 (task 2852, `esphome-components` PR 59): the review ran out of rounds because the change was called
+complete before its live items were read ("?"). Before the first `merge_ready`, the PR body must already hold
+the completion record with a quoted `Read 1` (or the reason none can run) and an `Expected:` line. If the record
+is missing, do not ask for the review: run the reads first. A record that the checker rejects (exit 1) is not
+"ready for review" either. Example record: `docs/live-reads/live-checks-miss-759.md`. The checker rejects a `Read N: ... -> ?` line even when the status is "not complete"; a read that cannot run is written without `->`, with its reason and the `need`.

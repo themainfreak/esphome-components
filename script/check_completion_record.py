@@ -99,6 +99,9 @@ def check(text: str) -> list[str]:
     for line in lines:
         if line.lower().startswith("expected:") and not _after_colon(line):
             problems.append("empty 'Expected:' line")
+    for line in lines:
+        if re.match(r"read \d+:", line.lower()) and "->" in line and _is_failed(_value(line)):
+            problems.append(f"failed read: {line}")
     if len(statuses) == 1 and re.fullmatch(
         r"status:\s*ready for merge, not complete\.?", statuses[-1], re.I
     ):
@@ -110,8 +113,6 @@ def check(text: str) -> list[str]:
                 problems.append(f"complete claimed with an empty or pending line: {line}")
         elif re.match(r"read \d+:", low):
             value = _value(line)
-            if _is_failed(value):
-                problems.append(f"failed read: {line}")
             if re.search(r"\(matches:\s*no", low):
                 problems.append(f"read does not match: {line}")
             elif not re.search(r"\(matches:\s*yes\b(?!\s*/)", low):
