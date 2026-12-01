@@ -17,7 +17,12 @@ A live acceptance item asked for `GET /api/config/device_registry/list` on the `
 
 ## Pending request
 
-This PR filed no request. Need 1238/1231 (task 2872) failed and task 2872 is abandoned. `docs/live-reads/lg-tv-home-197.md` records need 1232 (gap 530) for the same `WS /config/device_registry/list` read; its status was not read from this seat and may still be open. The next run that needs the read must check need 1232 first and file a new `need` for `connector.read` on `connector:homeassistant` (fleet squad as holder) only if 1232 is closed or failed, quoting the new id here.
+Read from the seat's blockers view (read-only) on 2026-12-01, after the read above:
+
+- Blocker 8628 (gap 529, need 1231, opened by task 2850): the request for this one rule. State: open, "held (fleet task None)", no holder. It is the live request; no new one is filed, so there is no second request to confuse it.
+- Need 1238 (task 2872): failed, task 2872 abandoned. Task 2955's `connector.admin` need (ref 2872): failed.
+- Need 1232 (gap 530): no blocker row names it; its state is not shown from this seat. Gap 529 is the one that is open.
+- Escalation: the seat's `need`, `subtask_request` (no parent task) and `gap_propose set_connector` (only allow rules may change; the stored object can't be read) were all refused. The rule needs the steward or the fleet squad to apply `WS /config/device_registry/list`; the seat's session reply 817 asks for it. This task stays open until that read is answered.
 
 ## Completion record
 
@@ -30,10 +35,3 @@ Synced and healthy (GitOps) / previous build ready to reflash (firmware): n/a, d
 Undos: git revert of the merge commit
 Status: ready for merge, not complete
 ```
-
-## Task 2850: routes tried from the seat
-
-- `need` `connector.admin`: refused, a capability ask is never nested deeper than 2 (first asker task 824).
-- `subtask_request` to squad fleet: refused, task 2850 has no parent task.
-- `gap_propose` `set_connector` (with `base_url`, description, query lists): refused, "only connector homeassistant's allow rules change, nothing else of it"; the stored object can't be read from the seat.
-- Open step: the steward applies the single rule `WS /config/device_registry/list`. Undo: `git revert` of this note.
