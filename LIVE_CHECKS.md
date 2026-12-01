@@ -123,25 +123,6 @@ connector allows it read-only as `WS /config/entity_registry/list` (and `WS /hom
 `GET /config/entity_registry/list` is refused (it matches no allow rule, and HA has no such REST path): do not
 call it, and do not file a `connector.read` need for it. Use the `WS` read and quote it with its read time.
 
-## Items that read the device registry ("device_registry/list")
-
-Miss 763 (task 2850): `GET /api/config/device_registry/list` on the `homeassistant` connector matched no allow
-rule. That refusal comes from the connector, before any request reaches HA, so it does not show whether HA has
-the path. HA's device registry list is a websocket command (`config/device_registry/list`), the same kind as
-`config/entity_registry/list` above; HA documents no REST path for it. Not checked live: the REST path is not
-callable until a rule allows it.
-
-Where the request is held: need 1231 (gap 529), filed in task 2850's run for the single rule `WS /config/device_registry/list`
-and routed to the fleet squad, which owns the fleetd connector config (see
-`docs/live-reads/device-registry-read-miss-755.md`). Task 2875 is the capability request routed to squad
-homeassistant for the same rule. This seat's own `gap_propose` (`set_connector`) was refused by the keeper
-(it needs the whole connector definition), so no second proposal exists: need 1231 / gap 529 is the one to follow.
-The right asked for is `connector.read` on `connector:homeassistant:WS /config/device_registry/list`
-(read-only, nothing wider). The squad homeassistant owns the catalog entry `homeassistant-home-assistant`, but the
-allow rules are applied by the fleet squad's config change with the steward's or a founder's approval.
-Current state: pending. Until the rule is applied the device registry read is a failed read, and the REST path
-stays refused.
-
 ## Run the reads before the report (miss 739)
 
 Miss 739 (task 511, `home` PR 201): the change was called complete, then its live acceptance read "?" after
