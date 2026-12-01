@@ -6,12 +6,12 @@ A live acceptance item asked for `GET /api/config/device_registry/list` on the `
 
 - Home Assistant has no REST endpoint at that path. Its device registry list is a websocket command (`config/device_registry/list`), like the entity registry list the connector already allows as `WS /config/entity_registry/list`. Source: Home Assistant developer docs, "WebSocket API" (https://developers.home-assistant.io/docs/api/websocket); the REST API docs (https://developers.home-assistant.io/docs/api/rest) list no registry endpoint.
 - The `GET /api/config/device_registry/list` form stays refused for good. The `WS` form is the one to read: method `WS`, path `/config/device_registry/list`.
-- The connector's allow rules are fleet config (fleetd connector config), owned by the fleet squad, not part of this repo. At the read of 2026-12-01T23:24:10Z it allowed: the REST reads (`/api/config`, `/api/services`, `/api/states`, `/api/history/period`, `/api/logbook`) plus `WS /backup/info`, `WS /config/entity_registry/list` and `WS /homeassistant/expose_entity/list`.
+- The connector's allow rules are fleet config (fleetd connector config), owned by the fleet squad, not part of this repo. At the read of 2026-12-01T23:24:10Z the refusal named `WS /config/entity_registry/list` and `WS /homeassistant/expose_entity/list` among the allowed rules. The rule list may have changed since.
 - The one fix is one more read-only rule, `WS /config/device_registry/list`. Nothing wider.
 
 ## History of requests
 
-- Task 2850: a `need` (kind `connector.admin`) was filed to the fleet squad. It was never read back, so no id is known.
+- Task 2850: a `need` (kind `connector.admin`) was filed to the fleet squad. Its request ID was not known at the time of task 2850; it was later identified as need 1238 (see next bullet).
 - Task 2882: that need (1238, joined to 1231, task 2872) ended failed and task 2872 was abandoned. No one applied the rule.
 - Tasks 2850 and 2875: `gap_propose` `set_connector` was refused each time ("only connector homeassistant's allow rules change, nothing else of it"). The seat cannot read the stored connector object, so it cannot send a copy that differs only in `allow`.
 
