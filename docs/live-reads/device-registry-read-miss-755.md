@@ -19,10 +19,3 @@ Synced and healthy (GitOps) / previous build ready to reflash (firmware): n/a, d
 Undos: git revert of the merge commit
 Status: ready for merge, not complete
 ```
-
-## Task 2882 (miss 764): close note
-
-- The asked read is `connector_call` `homeassistant`, `WS /config/device_registry/list` (the form the connector uses, as for `WS /config/entity_registry/list`). It is refused today: no allow rule matches.
-- Step done: a `set_connector` proposal for connector `homeassistant` was tried with `gap_propose`. It was refused because that op takes the whole connector object (`allow` list), not one added rule, and this seat cannot read the current rules. The single rule needed is `WS /config/device_registry/list` (read only, nothing wider); the connector's owner applies it by adding it to the `allow` list.
-- Until that rule exists the read stays refused. Nothing in this repo changes the connector.
-- Undo: `git revert` of this documentation commit.
