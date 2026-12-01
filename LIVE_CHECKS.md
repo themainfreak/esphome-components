@@ -9,8 +9,8 @@ Loading this file at the seat's start (as a context pack for the squad's seats i
 as task 1303 (subtask `live-checks-pack`; done_when includes a test that a seat is refused "complete"
 when the live-read quotes are missing); this file merges after it. This file is the single source: the
 `home` repo links to it and keeps no copy. The only copy here is the record block in
-`.github/PULL_REQUEST_TEMPLATE.md`, kept verbatim by a test. This repo does not record whether task 1303
-has landed; until it has, and while no CI job runs the checker, the rule is not machine-enforced.
+`.github/PULL_REQUEST_TEMPLATE.md`, kept verbatim by a test. Enforcement is requested from the fleet squad as
+task 2801 (covering 1303; not confirmed as landed); until it has, and while no CI job runs the checker, the rule is not machine-enforced.
 
 1. List every live item in the task's acceptance criteria.
 2. For each, name the exact read-only read (HA state, history, logbook or backup info through the
@@ -70,7 +70,7 @@ Status: <ready for merge, not complete | complete>
 Check a report before saying "complete": `python3 script/check_completion_record.py <file with the PR body or report>`.
 It always exits 1 when a record line (including `Status:`) is missing, a `<...>` placeholder is left,
 `Expected:` is empty, `Undos:` is empty or `n/a` (one line, or bullets directly below it), or there is more
-than one `Status:` line. When the status is anything but exactly "ready for merge, not complete", it also
+than one `Status:` line. Placeholders are refused on the Undos bullets too, and `n/a`, `none`, `?` and `pending` count as no undo. A read note such as `(matches: yes, quoted above)` is fine; `yes/no` is not. When the status is anything but exactly "ready for merge, not complete", it also
 exits 1 if a read failed, did not match (`matches: yes` is required), or the post-deploy check is pending,
 empty, `?`, unknown, unavailable or has no read time. It exits 2 on bad usage. Wiring it into the seat's refusal of "complete" is
 fleet task 1303 (`live-checks-pack`); that task should call this script.

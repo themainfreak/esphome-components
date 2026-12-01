@@ -123,16 +123,16 @@ def _doc_block() -> str:
     from pathlib import Path
 
     doc = (Path(__file__).parents[2] / "LIVE_CHECKS.md").read_text()
-    section = doc.split("## Completion record", 1)[1]
-    return section.split("```\n")[1].split("```")[0] + ""
+    section = doc.split("Live items: <each", 1)[1]
+    return "Live items: <each" + section.split("```")[0]
 
 
 def _template_block() -> str:
     from pathlib import Path
 
     text = (Path(__file__).parents[2] / ".github" / "PULL_REQUEST_TEMPLATE.md").read_text()
-    block = text.split("## Live checks", 1)[1].split("```\n")[1].split("```")[0]
-    assert block.startswith("Live items:")
+    block = text.split("Live items: <each", 1)[1].split("```")[0]
+    block = "Live items: <each" + block
     return block
 
 
@@ -157,6 +157,7 @@ def test_partially_filled_template_refused() -> None:
     problems = check(text)
     assert any("Expected" in p for p in problems)
     assert any("Undos" in p for p in problems)
+    assert any("Synced" in p for p in problems)
 
 
 def test_not_complete_with_placeholder_undos_refused() -> None:
@@ -188,3 +189,12 @@ def test_na_undos_refused() -> None:
 def test_undos_as_bullets_accepted() -> None:
     text = rec().replace("Undos: git revert", "Undos:\n- git revert\n- restore the backup")
     assert check(text) == []
+
+
+def test_placeholder_bullet_undos_refused() -> None:
+    text = rec().replace("Undos: git revert", "Undos:\n- <per step 6>")
+    assert any("placeholder" in p for p in check(text))
+
+
+def test_matches_yes_with_note_accepted() -> None:
+    assert check(rec(m="yes, quoted above")) == []

@@ -70,6 +70,8 @@ def _undos_problems(text: str) -> list[str]:
             entry = " ".join(below)
         if not entry:
             return ["empty 'Undos:' line"]
+        if PLACEHOLDER_RE.search(entry):
+            return [f"unfilled placeholder: Undos: {entry}"]
         if entry.lower().rstrip(".") in ("n/a", "na", "none", "?", "pending"):
             return [f"'Undos:' names no undo: {entry}"]
     return []
@@ -112,7 +114,7 @@ def check(text: str) -> list[str]:
                 problems.append(f"failed read: {line}")
             if re.search(r"\(matches:\s*no", low):
                 problems.append(f"read does not match: {line}")
-            elif not re.search(r"\(matches:\s*yes\s*\)", low):
+            elif not re.search(r"\(matches:\s*yes\b(?!\s*/)", low):
                 problems.append(f"read has no 'matches: yes': {line}")
         elif low.startswith("post-deploy check:"):
             if "pending" in low:
