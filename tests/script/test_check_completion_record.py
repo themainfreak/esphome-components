@@ -163,3 +163,20 @@ def test_miss_759_record_refused_when_complete() -> None:
     assert check(
         _miss_759_record().replace("Status: ready for merge, not complete", "Status: complete")
     )
+
+
+def _miss_755_record() -> str:
+    from pathlib import Path
+
+    doc = (Path(__file__).parents[2] / "docs/live-reads/device-registry-read-miss-755.md").read_text()
+    return doc.split("```")[1].removeprefix("\n")
+
+
+def test_miss_755_record_accepted() -> None:
+    assert check(_miss_755_record()) == []
+
+
+def test_miss_755_record_refused_when_complete() -> None:
+    assert check(
+        _miss_755_record().replace("Status: ready for merge, not complete", "Status: complete")
+    )
