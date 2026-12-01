@@ -11,11 +11,11 @@ Task 2845 asked for `GET /api/config/device_registry/list` on the `homeassistant
 ## Completion record
 
 ```
-Live items: none (docs only)
-Expected: none
-Read 1: none
-Post-deploy check: none
+Live items: WS /config/device_registry/list on the homeassistant connector answers instead of being refused
+Expected: the call returns the device registry list (2xx)
+Read 1: not run from the seat: the connector has no allow rule for it, the call is refused; need 1231 filed to the fleet squad
+Post-deploy check: WS /config/device_registry/list still refused -> pending (need 1231, owner: holder named by the fleet squad)
 Synced and healthy / previous build: not applicable (no deploy, no firmware change)
 Undos: git revert of the merge commit
-Status: ready for merge, not complete (the capability item stays pending on need 1231; the read is still refused until the holder acts)
+Status: ready for merge, not complete
 ```
