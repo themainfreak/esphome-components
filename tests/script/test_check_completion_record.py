@@ -129,3 +129,10 @@ def test_not_complete_still_needs_expected_value() -> None:
         "Expected: sensor.x = on", "Expected: ?"
     )
     assert any("expected value" in p for p in check(text))
+
+
+def test_none_expected_ok_when_no_live_items() -> None:
+    text = rec(post="pending", status="ready for merge, not complete").replace(
+        "Live items: sensor.x", "Live items: none"
+    ).replace("Expected: sensor.x = on", "Expected: none")
+    assert check(text) == []

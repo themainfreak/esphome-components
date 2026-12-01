@@ -128,7 +128,7 @@ call it, and do not file a `connector.read` need for it. Use the `WS` read and q
 Miss 709 (task 2769, PR 49): the change was called complete while its live check read "?". Before
 `merge_ready`, save the completion record (above) to a file and run
 `python3 script/check_completion_record.py <file>`. Exit 0 proves the record has every line, a non-empty
-Expected value and, for any "complete" claim, real timed reads; it does not prove the reads match live.
+Expected value ("none" only when Live items is none) and, for any "complete" claim, matching reads and a timed post-deploy read; it does not prove the reads match live.
 Keep Status "ready for merge, not complete" until a later run has read the post-deploy check.
 For a live item with no read-only read, file the `need` in the first round: capability `connector.read`,
 target as in the misses section above.
