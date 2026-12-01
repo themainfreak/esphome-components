@@ -19,3 +19,12 @@ Synced and healthy (GitOps) / previous build ready to reflash (firmware): n/a, d
 Undos: git revert of the merge commit
 Status: ready for merge, not complete
 ```
+
+## Task 2882 (miss 764): close note
+
+- Asked: `connector_call` `homeassistant`, `WS /config/device_registry/list` (method `WS`; the `GET` form in the brief is refused by the keeper before it reaches the connector, because a path may not contain spaces).
+- Read again at the end of this task: refused, HTTP 403, "not allowed on connector homeassistant". The connector's allow rules are the REST reads (`/api/config`, `/api/services`, `/api/states`, `/api/history/period`, `/api/logbook`) plus `WS /backup/info`, `WS /config/entity_registry/list` and `WS /homeassistant/expose_entity/list`.
+- Why it stays refused: the one fix is a single read-only allow rule, `WS /config/device_registry/list`, in the fleetd connector config (not in this repo). This seat cannot read or edit that config. `gap_propose` `set_connector` was refused (it needs the full connector object, and only the allow rules may change). The `connector.admin` need (1238, joined to 1231, task 2872) ended failed and task 2872 was abandoned, so no one applied the rule.
+- Step done: the exact rule was named and the request filed; nothing wider was asked for.
+- Open step: the connector's owner applies that one rule. Then the read is method `WS`, path `/config/device_registry/list`.
+- Undo: `git revert` of this documentation commit.
