@@ -62,3 +62,11 @@ Synced and healthy (GitOps) / previous build ready to reflash (firmware): n/a, d
 Undos: git revert of this commit
 Status: ready for merge, not complete
 ```
+
+## Task 2850, third rework: routes tried
+
+- `need` `connector.admin`: refused, a capability ask is never nested deeper than 2 (2850 <- 2845 <- 1920 <- 1183 <- 1148; first asker task 824).
+- `subtask_request` to squad fleet: refused, task 2850 has no parent task.
+- `gap_propose` `set_connector` (id, base_url, description, 11 rules plus the new one, with query lists): refused, "only connector homeassistant's allow rules change, nothing else of it". The stored object can't be read from the seat, so a matching copy can't be sent.
+- Open step, for the steward: apply the single rule `WS /config/device_registry/list` to connector `homeassistant`. Nothing wider.
+- Undo: `git revert` of this documentation commit.
