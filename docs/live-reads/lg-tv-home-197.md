@@ -5,21 +5,18 @@ Device identifiers (IP, MAC) are not repeated here; home#197 names the TV and it
 
 ## Candidate entity for home#197 (tie by name only)
 
-- `media_player.lg_webos_tv_oled65c1pvb` (platform webostv) is the only webostv media player read from HA. Its entity id
-  suggests an LG OLED65C1 model; that is an inference from the name, not a read of the device.
-- No claim is made here from the `home` repo. An earlier version of this note quoted the `home` repo's
-  `entities.yaml` without a ref or read time; that quote is dropped because this seat cannot read the `home` repo to
-  give a named commit. The `home` device inventory (reserved IP, MAC) was also not read, so whether it names this TV is
-  unknown. The tie between this entity and the TV in home#197 is unproven.
-- Read 2026-12-01 07:00 UTC (GET /api/states): state `unavailable`, last changed 2026-11-30T18:41:51Z. The device is
-  not answering, so this entity gives no version. `unavailable` is a failed read (LIVE_CHECKS.md step 9), not a pass.
-
-The tie between this entity and the TV at the home#197 address is by name only. It is not confirmed by a registry or
-IP read.
+- The only webostv media player read from HA is the one home#197's decided fact names (its entity id is not printed
+  here; it carries the room and model). Its model is not read from the device, so none is claimed.
+- The `home` device inventory (reserved IP, MAC) was not read. Whether it names this TV is unknown, so the
+  tie to the home#197 address is unproven. Task 2888's PR asks for `repo.read` on `repo:home` so a later run can quote
+  entities.yaml at a named commit with its read time.
+- Read 1: GET /api/states/<webostv media player> at 2026-12-01 (connector call by this run, response carries no
+  time; last_changed 2026-11-30T18:41:51Z): state `unavailable`. The device is not answering, so there is no version.
+  `unavailable` is a failed read (LIVE_CHECKS.md step 9), not a pass.
 
 ## Read but not tied to home#197 (do not use as that TV's values)
 
-Read 2026-12-01 07:00 UTC (GET /api/states). No decided fact or read links these to home#197.
+Read through GET /api/states on 2026-12-01 (the connector answer has no time of its own). No decided fact or read links these to home#197.
 
 | Entity | State | Last changed (UTC) |
 |---|---|---|
@@ -31,20 +28,22 @@ Read 2026-12-01 07:00 UTC (GET /api/states). No decided fact or read links these
 
 The webOS version, firmware version and the entity-to-device tie need a read-only device registry list:
 connector.read on `connector:homeassistant`, `WS /config/device_registry/list`. That is **need 1232** (gap 530); nobody
-holds it yet and widening the connector is its own approval. Until it is granted, device.read on home#197 is **not**
-available to task 1920's run. Once granted, task 1920's run reads that list and finds the webostv device's
-`model` and `sw_version`. The registry gives connections (MAC), not IP. So, if the `home` inventory (a read the run must make
-and quote at a named `home` commit) names the TV's reserved IP and MAC, the run matches that MAC to the webostv
-device's connections before trusting those values; if the inventory does not name the TV, the tie stays unproven and
-the run says so. Until then squad homeassistant can read it for them on request.
+holds it yet. Until it is granted, device.read on home#197 is **not** available to task 1920's run.
+
+Once granted, the run reads that list and finds the webostv device's `model` and `sw_version`. Tie plan:
+
+1. Read the `home` inventory at a named commit (needs `repo.read` on `repo:home`). Only if it names this TV's reserved
+   IP and MAC, compare that MAC with the webostv device's MAC connection. A match ties the device to home#197.
+2. If the inventory does not name the TV, or the registry device has no MAC connection (only serial or uuid), the tie
+   stays unproven: the run says so and quotes the other connection values it did read.
 
 ## Completion record
 
 ```
 Live items: model, webOS version and firmware version of the LG TV in home#197
-Expected: webostv device (entity media_player.lg_webos_tv_oled65c1pvb): device model "OLED65C1" (inferred, to be confirmed by the registry), sw_version a non-empty webOS firmware string; tied to the home#197 address only if the MAC matches
-Read 1: GET /api/states/media_player.lg_webos_tv_oled65c1pvb at 2026-12-01 07:00 UTC -> state "unavailable" (matches: no, failed read); no version was readable
-Post-deploy check: device of media_player.lg_webos_tv_oled65c1pvb, model "OLED65C1" and sw_version non-empty (read by WS /config/device_registry/list) -> pending (need 1232, connector.read, not granted)
+Expected: webostv device (media_player named in home#197): model = a non-empty string (the exact value is read from the registry, none is assumed), sw_version = a non-empty webOS firmware string; MAC connection equal to the home inventory MAC for the tie
+Read 1: GET /api/states/<webostv media player> on 2026-12-01 (last_changed 2026-11-30T18:41:51Z) -> state "unavailable" (matches: no, failed read); no version was readable
+Post-deploy check: (device of the webostv media player, model non-empty), (same device, sw_version non-empty), (same device, MAC connection = inventory MAC), read by WS /config/device_registry/list -> pending (need 1232, connector.read, not granted)
 Synced and healthy (GitOps) / previous build ready to reflash (firmware): n/a, documentation only
 Undos: git revert of the merge commit
 Status: ready for merge, not complete
