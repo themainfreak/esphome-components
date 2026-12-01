@@ -28,3 +28,20 @@ Status: ready for merge, not complete
 - Step done: the exact rule was named and the request filed; nothing wider was asked for.
 - Open step: the connector's owner applies that one rule. Then the read is method `WS`, path `/config/device_registry/list`.
 - Undo: `git revert` of this documentation commit.
+
+## Task 2875 (need 1231 / gap 529): rework note
+
+- Read again: `WS /config/device_registry/list` on `homeassistant` is still refused (HTTP 403, same allow list as above). The rule is not applied.
+- Tried `gap_propose` `set_connector` for id `homeassistant` with only that one rule added. It was refused in turn: without `id` and `base_url` ("missing field"), then with them but with `description` or the query lists ("only connector homeassistant's allow rules change, nothing else of it"). The seat cannot read the stored connector object, so it cannot send a copy that differs only in `allow`; the registry shows 11 rules, the connector needs a 12th: `WS /config/device_registry/list`.
+- Open step: the connector's owner applies that one rule (or tells the seat the exact stored object so the proposal can match it). Nothing wider.
+- Undo: `git revert` of this documentation commit.
+
+```
+Live items: WS /config/device_registry/list on the homeassistant connector answers instead of being refused
+Expected: the call returns the device registry list (a successful result)
+Read 1: refused, HTTP 403 "not allowed on connector homeassistant" (this run, 2026-12-01)
+Post-deploy check: pending, the rule is not applied
+Synced and healthy (GitOps) / previous build ready to reflash (firmware): n/a, documentation only
+Undos: git revert of this commit
+Status: ready for merge, not complete
+```
