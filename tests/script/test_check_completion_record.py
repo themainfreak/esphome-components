@@ -96,7 +96,8 @@ def test_bulleted_lines_checked() -> None:
 def test_empty_expected_or_synced_refused_when_complete(old: str, empty: str) -> None:
     text = rec().replace(old, old.split(":")[0] + ":" + empty)
     assert check(text)
-    assert not check(text.replace("Status: complete", "Status: ready for merge, not complete"))
+    relaxed = check(text.replace("Status: complete", "Status: ready for merge, not complete"))
+    assert bool(relaxed) == (old.startswith("Expected") and empty == "")
 
 
 def _misses_example() -> str:
@@ -118,27 +119,72 @@ def test_doc_misses_example_refused_when_complete() -> None:
     assert check(block)
 
 
+def _doc_block() -> str:
+    from pathlib import Path
+
+    doc = (Path(__file__).parents[2] / "LIVE_CHECKS.md").read_text()
+    section = doc.split("## Completion record", 1)[1]
+    return section.split("```\n")[1].split("```")[0] + ""
+
+
 def _template_block() -> str:
     from pathlib import Path
 
     text = (Path(__file__).parents[2] / ".github" / "PULL_REQUEST_TEMPLATE.md").read_text()
-    return text.split("## Live checks", 1)[1].split("```")[1].removeprefix("\n")
+    block = text.split("## Live checks", 1)[1].split("```\n")[1].split("```")[0]
+    assert block.startswith("Live items:")
+    return block
 
 
 def test_template_block_matches_live_checks_block() -> None:
-    from pathlib import Path
-
-    doc = (Path(__file__).parents[2] / "LIVE_CHECKS.md").read_text()
-    assert _template_block() == doc.split("```\n")[1]
+    assert _template_block() == _doc_block()
 
 
-def test_unfilled_template_block_refused() -> None:
-    assert check(_template_block())
+def test_unfilled_template_block_refused_with_reasons() -> None:
+    problems = check(_template_block())
+    assert any("unfilled placeholder: Expected" in p for p in problems)
+    assert any("unfilled placeholder: Undos" in p for p in problems)
+    assert any("unfilled placeholder: Read 1" in p for p in problems)
+
+
+def test_partially_filled_template_refused() -> None:
+    text = _template_block()
+    text = text.replace('<each live item from the acceptance criteria, or "none">', "sensor.x")
+    text = text.replace("<quoted output> (matches: yes)", "on (matches: yes)")
+    text = text.replace("<connector path> at <read time>", "GET /api/states/sensor.x at 10:00")
+    text = text.replace('<read time and quoted output, or "pending">', "pending")
+    text = text.replace("Status: <ready for merge, not complete | complete>", "Status: ready for merge, not complete")
+    problems = check(text)
+    assert any("Expected" in p for p in problems)
+    assert any("Undos" in p for p in problems)
+
+
+def test_not_complete_with_placeholder_undos_refused() -> None:
+    text = rec(status="ready for merge, not complete").replace("Undos: git revert", "Undos: <per step 6>")
+    assert any("Undos" in p for p in check(text))
+
+
+def test_yes_no_placeholder_not_a_match() -> None:
+    assert any("matches" in p for p in check(rec(m="yes/no")))
 
 
 def test_complete_record_above_template_block_refused() -> None:
     assert any("more than one" in p for p in check(rec() + "\n" + _template_block()))
 
 
+def test_complete_record_above_old_not_complete_status_refused() -> None:
+    text = rec(read="?") + "\nStatus: ready for merge, not complete\n"
+    assert any("more than one" in p for p in check(text))
+
+
 def test_empty_undos_refused() -> None:
     assert any("Undos" in p for p in check(rec().replace("Undos: git revert", "Undos:")))
+
+
+def test_na_undos_refused() -> None:
+    assert any("Undos" in p for p in check(rec().replace("Undos: git revert", "Undos: n/a")))
+
+
+def test_undos_as_bullets_accepted() -> None:
+    text = rec().replace("Undos: git revert", "Undos:\n- git revert\n- restore the backup")
+    assert check(text) == []

@@ -5,10 +5,12 @@ Usage: check_completion_record.py FILE   (FILE holds the PR body or final report
 
 Exit 0 when the record is fine, 1 when it is not, 2 on bad usage.
 
-The record needs a "Status:" line. Only a last status line that says
-"not complete" relaxes the read checks; anything else (a missing status, "complete",
-"completed", "done") is a claim of completion and fails closed: every read must
-hold a real quoted value, match, and the post-deploy check must be read.
+The record needs exactly one "Status:" line. Always checked: every required line,
+no unfilled <...> placeholder, a real Undos entry (on the line or as bullets below it;
+not "n/a"), and a non-empty Expected line. Only a single status line that says
+"not complete" skips the read checks (reads quoted and matching, post-deploy read
+with time and output). Anything else (a missing status, "complete", "completed",
+"done") is a claim of completion and fails closed. More than one Status line fails.
 """
 
 from __future__ import annotations
@@ -27,6 +29,7 @@ REQUIRED = (
     "Status:",
 )
 TIME_RE = re.compile(r"^(\d{4}-\d{2}-\d{2}[T ])?\d{1,2}:\d{2}(:\d{2})?(\.\d+)?(Z|[+-]\d{2}:?\d{2})?\s*")
+PLACEHOLDER_RE = re.compile(r"<[^<>]+>")
 FAILED_READS = ("?", "unknown", "unavailable", "none", "null", "")
 
 
@@ -42,6 +45,34 @@ def _value(line: str) -> str:
     value = line.split("->", 1)[1]
     value = re.split(r"\(matches", value, flags=re.I)[0]
     return value.strip().strip("\"'`").strip()
+
+
+def _after_colon(line: str) -> str:
+    return line.split(":", 1)[1].strip().strip("\"'`").strip()
+
+
+def _undos_problems(text: str) -> list[str]:
+    """The Undos entry: text on the line, or bullets right below it; never n/a."""
+    raw = text.splitlines()
+    for i, line in enumerate(raw):
+        stripped = re.sub(r"^[\s>*\-+]+", "", line).strip()
+        if not stripped.lower().startswith("undos:"):
+            continue
+        entry = _after_colon(stripped)
+        if not entry:
+            below = []
+            for nxt in raw[i + 1 :]:
+                if not nxt.strip():
+                    break
+                if not re.match(r"^\s*[>]?\s*[-*+]\s+\S", nxt):
+                    break
+                below.append(re.sub(r"^[\s>*\-+]+", "", nxt).strip())
+            entry = " ".join(below)
+        if not entry:
+            return ["empty 'Undos:' line"]
+        if entry.lower().rstrip(".") in ("n/a", "na", "none", "?", "pending"):
+            return [f"'Undos:' names no undo: {entry}"]
+    return []
 
 
 def _is_failed(value: str) -> bool:
@@ -60,8 +91,12 @@ def check(text: str) -> list[str]:
     if len(statuses) > 1:
         problems.append("more than one 'Status:' line: keep a single record")
     for line in lines:
-        if line.lower().startswith("undos:") and not line.split(":", 1)[1].strip().strip("\"'`"):
-            problems.append("empty 'Undos:' line")
+        if line.lower().startswith(tuple(k.lower() for k in REQUIRED)) and PLACEHOLDER_RE.search(line):
+            problems.append(f"unfilled placeholder: {line}")
+    problems.extend(_undos_problems(text))
+    for line in lines:
+        if line.lower().startswith("expected:") and not _after_colon(line):
+            problems.append("empty 'Expected:' line")
     if len(statuses) == 1 and re.fullmatch(
         r"status:\s*ready for merge, not complete\.?", statuses[-1], re.I
     ):
@@ -77,7 +112,7 @@ def check(text: str) -> list[str]:
                 problems.append(f"failed read: {line}")
             if re.search(r"\(matches:\s*no", low):
                 problems.append(f"read does not match: {line}")
-            elif not re.search(r"\(matches:\s*yes", low):
+            elif not re.search(r"\(matches:\s*yes\s*\)", low):
                 problems.append(f"read has no 'matches: yes': {line}")
         elif low.startswith("post-deploy check:"):
             if "pending" in low:
