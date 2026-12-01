@@ -142,3 +142,24 @@ def test_complete_record_above_template_block_refused() -> None:
 
 def test_empty_undos_refused() -> None:
     assert any("Undos" in p for p in check(rec().replace("Undos: git revert", "Undos:")))
+
+
+def test_failed_read_refused_even_when_not_complete() -> None:
+    assert check(rec(read="?", post="pending", status="ready for merge, not complete"))
+
+
+def _miss_759_record() -> str:
+    from pathlib import Path
+
+    doc = (Path(__file__).parents[2] / "docs/live-reads/live-checks-miss-759.md").read_text()
+    return doc.split("```")[1].removeprefix("\n")
+
+
+def test_miss_759_record_accepted() -> None:
+    assert check(_miss_759_record()) == []
+
+
+def test_miss_759_record_refused_when_complete() -> None:
+    assert check(
+        _miss_759_record().replace("Status: ready for merge, not complete", "Status: complete")
+    )

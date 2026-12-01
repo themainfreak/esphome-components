@@ -144,4 +144,4 @@ Miss 759 (task 2852, `esphome-components` PR 59): the review ran out of rounds b
 complete before its live items were read ("?"). Before the first `merge_ready`, the PR body must already hold
 the completion record with a quoted `Read 1` (or the reason none can run) and an `Expected:` line. If the record
 is missing, do not ask for the review: run the reads first. A record that the checker rejects (exit 1) is not
-"ready for review" either. Example record: `docs/live-reads/live-checks-miss-759.md`.
+"ready for review" either. Example record: `docs/live-reads/live-checks-miss-759.md`. The checker rejects a `Read N: ... -> ?` line even when the status is "not complete"; a read that cannot run is written without `->`, with its reason and the `need`.
