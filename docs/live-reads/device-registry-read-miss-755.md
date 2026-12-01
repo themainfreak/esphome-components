@@ -19,3 +19,7 @@ Synced and healthy (GitOps) / previous build ready to reflash (firmware): n/a, d
 Undos: git revert of the merge commit
 Status: ready for merge, not complete
 ```
+
+## Task 2886 follow-up
+
+The homeassistant squad holds this capability itself, so no other holder gets a `need`. The step is a connector change: one new read-only allow rule, `WS /config/device_registry/list`, on connector `homeassistant` (beside `WS /config/entity_registry/list`). `gap_propose` with `set_connector` replaces the whole `allow` list, and the current list is not readable from the seat, so the rule is not proposed blind. The connector owner (squad homeassistant, catalog entry `homeassistant-home-assistant`) must apply this one rule through its config change. Nothing wider is asked for.
