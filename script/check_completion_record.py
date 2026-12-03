@@ -8,8 +8,9 @@ Exit 0 when the record is fine, 1 when it is not, 2 on bad usage.
 The record needs exactly one "Status:" line. Always checked: every required line,
 no unfilled <...> placeholder, a real Undos entry (on the line or as bullets below it;
 not "n/a"), and a non-empty Expected line. Only a single status line that says
-"not complete" skips the read checks (reads quoted and matching, post-deploy read
-with time and output). Anything else (a missing status, "complete", "completed",
+"not complete" skips the match and post-deploy checks. A failed read ("?", unknown, ...)
+after "->" is refused at every status, and a Read line without "->" must give a reason and
+name its `need`. Anything else (a missing status, "complete", "completed",
 "done") is a claim of completion and fails closed. More than one Status line fails.
 """
 
@@ -100,8 +101,17 @@ def check(text: str) -> list[str]:
         if line.lower().startswith("expected:") and not _after_colon(line):
             problems.append("empty 'Expected:' line")
     for line in lines:
-        if re.match(r"read \d+:", line.lower()) and "->" in line and _is_failed(_value(line)):
-            problems.append(f"failed read: {line}")
+        if not re.match(r"read \d+:", line.lower()):
+            continue
+        if "->" in line:
+            if _is_failed(_value(line)):
+                problems.append(f"failed read: {line}")
+        elif "need" not in line.lower():
+            problems.append(f"read not run and no 'need' named: {line}")
+    for line in lines:
+        low = line.lower()
+        if low.startswith(("synced and healthy", "previous build")) and ":" not in line:
+            problems.append(f"no value after the label: {line}")
     if len(statuses) == 1 and re.fullmatch(
         r"status:\s*ready for merge, not complete\.?", statuses[-1], re.I
     ):
@@ -112,13 +122,12 @@ def check(text: str) -> list[str]:
             if re.sub(r"^[^:]*:", "", line).strip().strip("\"'`").lower() in FAILED_READS + ("pending",):
                 problems.append(f"complete claimed with an empty or pending line: {line}")
         elif re.match(r"read \d+:", low):
-            value = _value(line)
             if re.search(r"\(matches:\s*no", low):
                 problems.append(f"read does not match: {line}")
             elif not re.search(r"\(matches:\s*yes\b(?!\s*/)", low):
                 problems.append(f"read has no 'matches: yes': {line}")
         elif low.startswith("post-deploy check:"):
-            if "pending" in low:
+            if "pending" in (line.split("->", 1)[1].lower() if "->" in line else low):
                 problems.append("complete claimed while the post-deploy check is pending")
             elif "->" not in line:
                 problems.append(f"post-deploy check has no read: {line}")

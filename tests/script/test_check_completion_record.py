@@ -236,3 +236,35 @@ def test_miss_755_record_refused_when_complete() -> None:
     assert check(
         _miss_755_record().replace("Status: ready for merge, not complete", "Status: complete")
     )
+
+
+@pytest.mark.parametrize("read", ["?", "unknown", "unavailable", "none"])
+def test_failed_read_refused_when_not_complete(read: str) -> None:
+    text = rec(read=read, post="pending", status="ready for merge, not complete")
+    assert any("failed read" in p for p in check(text))
+
+
+def test_read_without_arrow_needs_a_need() -> None:
+    base = rec(post="pending", status="ready for merge, not complete")
+    bare = base.replace("Read 1: GET /api/states/sensor.x at 10:00 -> on (matches: yes)", "Read 1: not run")
+    assert any("no 'need' named" in p for p in check(bare))
+    assert check(bare.replace("not run", "not run; need filed: connector:fleetd GET /misses")) == []
+
+
+def test_pending_in_entity_name_is_not_pending() -> None:
+    text = rec(post="11:00 on").replace("Post-deploy check: sensor.x", "Post-deploy check: sensor.pending_updates")
+    assert check(text) == []
+
+
+def test_bare_synced_label_refused() -> None:
+    text = rec().replace("Synced and healthy / previous build ready to reflash: build 1", "Synced and healthy")
+    assert any("no value after the label" in p for p in check(text))
+
+
+def test_miss_759_record_is_accepted_and_refused_when_complete() -> None:
+    from pathlib import Path
+
+    doc = (Path(__file__).parents[2] / "docs" / "live-reads" / "live-checks-miss-759.md").read_text()
+    block = doc.split("```")[1].removeprefix("\n")
+    assert check(block) == []
+    assert check(block.replace("Status: ready for merge, not complete", "Status: complete"))

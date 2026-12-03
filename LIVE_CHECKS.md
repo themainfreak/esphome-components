@@ -42,11 +42,12 @@ task 2801 (covering 1303; not confirmed as landed); until it has, and while no C
    (task 37): a change was called complete while its live check read "?". Name the read before the
    review (step 2), and do not call the change complete until it returns the expected value.
 10. Miss 163 (task 30, `home` PR 95): a change was called complete after the merge and its live acceptance
-   then failed, because the reads had not been run against the deployed state. The seat's report before the
-   merge says "ready for merge, not complete". Only a later run that has read every post-deploy check, with
-   each read matching its expected value, says "complete". A live item whose expected value is not written
-   down before the review is itself a failure: write it (entity, value) in the PR, and if the criteria give
-   no read-only read for it, ask for one (step 2) instead of merging.
+    then failed, because the reads had not been run against the deployed state. The seat's report before the
+    merge says "ready for merge, not complete". Only a later run that has read every post-deploy check, with
+    each read matching its expected value, says "complete". A live item whose expected value is not written
+    down before the review is itself a failure: write it (entity, value) in the PR, and if the criteria give
+    no read-only read for it, ask for one (step 2) instead of merging. That later run is the seat resumed
+    after the deploy; fleet task 1303's mechanism is meant to start it.
 
 ## Completion record (required before "complete")
 
@@ -64,13 +65,17 @@ Status: <ready for merge, not complete | complete>
 ```
 
 - Status line: "ready for merge, not complete" until every post-deploy check is read and matches; only then "complete".
-- "Pending" is allowed in the PR; it is not allowed in the word "complete". Read it after the deploy, quote it, then say complete.
+- "Pending" is allowed in the PR body; it is not allowed in a record whose status says "complete". Read it after the deploy, quote it, then say complete.
+- Write one `Read N:` line per live item (Read 1, Read 2, ...) and one `Post-deploy check:` line per read that needs the deploy; copy the line as often as needed.
+- An empty, `?`, `unknown` or `unavailable` output is `(matches: no)` (step 9), never a pass.
+- Optional lines, when they apply: `Backup read:` (`WS /backup/info` time and the restore drill time, step 3) and `Prayer window read:` (the adhan/iqamah entities read, step 7, for a change that restarts HA).
+- Where `Expected:` really is `unknown` or `none` (a sensor that should read so), the checker refuses it when complete; write the state in words (for example "state is unknown after restart").
 - If a live item has no read-only read, say so and ask for one; do not skip it.
 
 Check a report before saying "complete": `python3 script/check_completion_record.py <file with the PR body or report>`.
 It always exits 1 when a record line (including `Status:`) is missing, a `<...>` placeholder is left,
 `Expected:` is empty, `Undos:` is empty or `n/a` (one line, or bullets directly below it), or there is more
-than one `Status:` line. Placeholders are refused on the Undos bullets too, and `n/a`, `none`, `?` and `pending` count as no undo. A read note such as `(matches: yes, quoted above)` is fine; `yes/no` is not. When the status is anything but exactly "ready for merge, not complete", it also
+than one `Status:` line. Placeholders are refused on the Undos bullets too, and `n/a`, `none`, `?` and `pending` count as no undo. A `Read N:` line without `->` must give its reason and name its `need`. A failed read after `->` is refused at every status. A read note such as `(matches: yes, quoted above)` is fine; `yes/no` is not. When the status is anything but exactly "ready for merge, not complete", it also
 exits 1 if a read failed, did not match (`matches: yes` is required), or the post-deploy check is pending,
 empty, `?`, unknown, unavailable or has no read time. It exits 2 on bad usage. Wiring it into the seat's refusal of "complete" is
 fleet task 1303 (`live-checks-pack`); that task should call this script.
@@ -90,7 +95,7 @@ Example record for a misses item:
 ```
 Live items: no new live_failed miss for squad homeassistant
 Expected: no new live_failed miss for squad homeassistant after the deploy
-Read 1: connector:homeassistant GET /api/config at 2026-11-27T10:00:00Z -> {"state": "RUNNING"} (matches: yes)
+Read 1: connector:homeassistant GET /api/config at 2026-11-27T10:00:00Z -> STAND-IN: replace with your real quoted output (matches: yes)
 Post-deploy check: no new live_failed miss for squad homeassistant -> pending
 Synced and healthy (GitOps) / previous build ready to reflash (firmware): n/a, documentation only
 Undos: git revert of the merge commit
@@ -99,7 +104,7 @@ Status: ready for merge, not complete
 
 Notes on the example:
 
-- "Read 1" is whatever pre-deploy read your task really has; the one shown is only a stand-in. If no read can
+- "Read 1" is whatever pre-deploy read your task really has; the one shown is only a stand-in with no real output. If no read can
   run before the deploy, say so. The misses item itself is only the pending post-deploy line.
 - The Undos line fits a documentation-only change. A record for a firmware or home change still needs the
   step-6 undos: `git revert` plus the Argo sync (or reflashing the previous build), and the Home Assistant
