@@ -69,7 +69,7 @@ Status: <ready for merge, not complete | complete>
 - Write one `Read N:` line per live item (Read 1, Read 2, ...) and one `Post-deploy check:` line per read that needs the deploy; copy the line as often as needed.
 - An empty, `?`, `unknown` or `unavailable` output is `(matches: no)` (step 9), never a pass.
 - Optional lines, when they apply: `Backup read:` (`WS /backup/info` time and the restore drill time, step 3) and `Prayer window read:` (the adhan/iqamah entities read, step 7, for a change that restarts HA).
-- Where `Expected:` really is `unknown` or `none` (a sensor that should read so), the checker refuses it when complete; write the state in words (for example "state is unknown after restart").
+- Where `Expected:` really is `unknown` or `none` (a sensor that should read so), the checker refuses it when complete; a real `unknown` reading still fails step 9, so a task that expects that state needs a different read-only signal (for example a last_changed time), not a rephrased Expected.
 - If a live item has no read-only read, say so and ask for one; do not skip it.
 
 Check a report before saying "complete": `python3 script/check_completion_record.py <file with the PR body or report>`.
@@ -95,7 +95,7 @@ Example record for a misses item:
 ```
 Live items: no new live_failed miss for squad homeassistant
 Expected: no new live_failed miss for squad homeassistant after the deploy
-Read 1: connector:homeassistant GET /api/config at 2026-11-27T10:00:00Z -> STAND-IN: replace with your real quoted output (matches: yes)
+Read 1: no read can run before the deploy, the item is the fleetd misses count; need filed: connector:fleetd:GET /misses?class=live_failed&squad=homeassistant
 Post-deploy check: no new live_failed miss for squad homeassistant -> pending
 Synced and healthy (GitOps) / previous build ready to reflash (firmware): n/a, documentation only
 Undos: git revert of the merge commit
@@ -104,8 +104,7 @@ Status: ready for merge, not complete
 
 Notes on the example:
 
-- "Read 1" is whatever pre-deploy read your task really has; the one shown is only a stand-in with no real output. If no read can
-  run before the deploy, say so. The misses item itself is only the pending post-deploy line.
+- "Read 1" is whatever pre-deploy read your task really has. The example shows a deferred read: no `->`, a reason, and `need filed: <kind>:<target>`. A deferred read is refused when the status says complete. When Live items is `none`, write `Read 1: n/a`. The misses item itself is only the pending post-deploy line.
 - The Undos line fits a documentation-only change. A record for a firmware or home change still needs the
   step-6 undos: `git revert` plus the Argo sync (or reflashing the previous build), and the Home Assistant
   backup restore.

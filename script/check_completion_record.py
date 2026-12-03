@@ -9,8 +9,8 @@ The record needs exactly one "Status:" line. Always checked: every required line
 no unfilled <...> placeholder, a real Undos entry (on the line or as bullets below it;
 not "n/a"), and a non-empty Expected line. Only a single status line that says
 "not complete" skips the match and post-deploy checks. A failed read ("?", unknown, ...)
-after "->" is refused at every status, and a Read line without "->" must give a reason and
-name its `need`. Anything else (a missing status, "complete", "completed",
+after "->" is refused at every status. A Read line without "->" needs a reason and
+"need filed: <capability-kind>:<target>" (or "n/a" when Live items is none); it never passes a complete claim. Anything else (a missing status, "complete", "completed",
 "done") is a claim of completion and fails closed. More than one Status line fails.
 """
 
@@ -30,6 +30,7 @@ REQUIRED = (
     "Status:",
 )
 TIME_RE = re.compile(r"^(\d{4}-\d{2}-\d{2}[T ])?\d{1,2}:\d{2}(:\d{2})?(\.\d+)?(Z|[+-]\d{2}:?\d{2})?\s*")
+DEFERRED_RE = re.compile(r"\bneed(?: filed)?:\s*[\w-]+:\S+", re.I)
 PLACEHOLDER_RE = re.compile(r"<[^<>]+>")
 FAILED_READS = ("?", "unknown", "unavailable", "none", "null", "")
 
@@ -106,8 +107,18 @@ def check(text: str) -> list[str]:
         if "->" in line:
             if _is_failed(_value(line)):
                 problems.append(f"failed read: {line}")
-        elif "need" not in line.lower():
-            problems.append(f"read not run and no 'need' named: {line}")
+        else:
+            body = line.split(":", 1)[1].strip()
+            no_items = any(
+                re.fullmatch(r"live items:\s*none\.?", x, re.I) for x in lines
+            )
+            if no_items and re.fullmatch(r"n/a(,? no live items?)?\.?", body, re.I):
+                continue
+            deferred = DEFERRED_RE.search(body)
+            if not deferred or not re.search(r"[a-z]{3}", body[: deferred.start()], re.I):
+                problems.append(
+                    f"read without '->' needs a reason and 'need filed: <target>': {line}"
+                )
     for line in lines:
         low = line.lower()
         if low.startswith(("synced and healthy", "previous build")) and ":" not in line:
@@ -122,7 +133,9 @@ def check(text: str) -> list[str]:
             if re.sub(r"^[^:]*:", "", line).strip().strip("\"'`").lower() in FAILED_READS + ("pending",):
                 problems.append(f"complete claimed with an empty or pending line: {line}")
         elif re.match(r"read \d+:", low):
-            if re.search(r"\(matches:\s*no", low):
+            if "->" not in line and not re.fullmatch(r"read \d+:\s*n/a.*", low):
+                problems.append(f"complete claimed with a read that did not run: {line}")
+            elif re.search(r"\(matches:\s*no", low):
                 problems.append(f"read does not match: {line}")
             elif not re.search(r"\(matches:\s*yes\b(?!\s*/)", low):
                 problems.append(f"read has no 'matches: yes': {line}")
