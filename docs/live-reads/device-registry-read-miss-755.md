@@ -17,14 +17,20 @@ A live acceptance item asked for `GET /api/config/device_registry/list` on the `
 
 ## Pending request
 
-This PR filed no request. Need 1238/1231 (task 2872) failed and task 2872 is abandoned. `docs/live-reads/lg-tv-home-197.md` records need 1232 (gap 530) for the same `WS /config/device_registry/list` read; its status was not read from this seat and may still be open. The next run that needs the read must check need 1232 first and file a new `need` for `connector.read` on `connector:homeassistant` (fleet squad as holder) only if 1232 is closed or failed, quoting the new id here.
+Subtask 3006 (fleet squad, repo fleet-next, filed by task 3005) is the request for the single rule `WS /config/device_registry/list`. It is merged. The rule was still refused at the read of 2026-12-05T06:33:34Z, so the connector config may not be deployed yet. The next step is a read-only recheck of the call forms below; do not file another need unless 3006 is shown reverted. Needs 1238/1231 (task 2872, failed) and 1232 (gap 530, see `docs/live-reads/lg-tv-home-197.md`) are superseded by 3006.
+
+## Observed refusals (each is one attempt, not a verdict on the form)
+
+- Miss 764, call 3309 (recorded in the task evidence, quoted from the review of PR #75): method `GET`, path `WS /config/device_registry/list`. It reached the connector's allow-rule check and matched none of its allow rules. The asker's resume check uses this form, so it is the form to recheck first.
+- Task 3005, 2026-12-01T22:15Z and again 2026-12-05T06:37:11Z (keeper only, no connector reached): the same method `GET`, path `WS /config/device_registry/list`, refused HTTP 403: "the path is one line with no spaces or fragment". This differs from call 3309; the keeper's path check may have changed since, so do not rely on either result alone.
+- Task 3005, 2026-12-05T06:33:34Z: method `WS`, path `/config/device_registry/list`. Reached the connector, refused HTTP 403: "WS /config/device_registry/list is not allowed on connector homeassistant: only GET /api/config, GET /api/services, GET /api/states, GET /api/states/*, GET /api/history/period, GET /api/history/period/*, GET /api/logbook, GET /api/logbook/*, WS /backup/info, WS /config/entity_registry/list, WS /homeassistant/expose_entity/list". The existing `WS /config/entity_registry/list` rule is keyed the same way, so this form is the one expected to match once the rule is deployed. No form has succeeded yet.
 
 ## Completion record
 
 ```
 Live items: WS /config/device_registry/list on the homeassistant connector answers instead of being refused
 Expected: the call returns the device registry list (a successful result)
-Read 1: connector_call homeassistant WS /config/device_registry/list at 2026-12-01T23:24:10Z (task 3023) -> refused, HTTP 403 "not allowed on connector homeassistant: only GET /api/config, ... WS /config/entity_registry/list, WS /homeassistant/expose_entity/list" (matches: no)
+Read 1: connector_call homeassistant WS /config/device_registry/list at 2026-12-05T06:33:34Z (task 3005) -> refused, HTTP 403 "not allowed on connector homeassistant: only GET /api/config, ... WS /config/entity_registry/list, WS /homeassistant/expose_entity/list" (matches: no)
 Post-deploy check: pending, the rule is not applied
 Synced and healthy (GitOps) / previous build ready to reflash (firmware): n/a, documentation only
 Undos: git revert of the merge commit
