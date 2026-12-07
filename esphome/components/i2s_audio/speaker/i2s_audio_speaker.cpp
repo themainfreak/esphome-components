@@ -138,11 +138,10 @@ void I2SAudioSpeakerBase::loop() {
 void I2SAudioSpeakerBase::set_volume(float volume) {
   this->volume_ = volume;
 #ifdef USE_AUDIO_DAC
-  if (this->audio_dac_ != nullptr) {
-    if (volume > 0.0f) {
-      this->audio_dac_->set_mute_off();
-    }
-    this->audio_dac_->set_volume(volume);
+  // ESPHome 2026.12 keeps a list of audio dacs in speaker::Speaker (audio_dacs_); its set_volume sets the volume
+  // on each and mutes them only while silent, as the single audio_dac_ code here did.
+  if (this->has_audio_dac_()) {
+    speaker::Speaker::set_volume(volume);
   } else
 #endif  // USE_AUDIO_DAC
   {
@@ -163,12 +162,8 @@ void I2SAudioSpeakerBase::set_volume(float volume) {
 void I2SAudioSpeakerBase::set_mute_state(bool mute_state) {
   this->mute_state_ = mute_state;
 #ifdef USE_AUDIO_DAC
-  if (this->audio_dac_) {
-    if (mute_state) {
-      this->audio_dac_->set_mute_on();
-    } else {
-      this->audio_dac_->set_mute_off();
-    }
+  if (this->has_audio_dac_()) {
+    speaker::Speaker::set_mute_state(mute_state);
   } else
 #endif  // USE_AUDIO_DAC
   {
