@@ -247,7 +247,7 @@ NEED = "no read can run here; need filed: connector:fleetd:GET /misses"
 @pytest.mark.parametrize("body", ["not run", "need", "need filed", "need filed: x", "need: connector:fleetd:GET /m"])
 def test_deferred_read_needs_reason_and_target(body: str) -> None:
     text = rec(post="pending", status=NOT_COMPLETE).replace(ARROW_READ, "Read 1: " + body)
-    assert any("needs a reason" in p for p in check(text))
+    assert any("needs a reason" in p or "no real reason" in p for p in check(text))
 
 
 def test_valid_deferred_read_ok_but_not_when_complete() -> None:
@@ -281,3 +281,59 @@ def test_pending_in_entity_name_is_not_pending() -> None:
 def test_bare_synced_label_refused() -> None:
     text = rec().replace("Synced and healthy / previous build ready to reflash: build 1", "Synced and healthy")
     assert any("no value after the label" in p for p in check(text))
+
+
+def _with_read(body: str, status: str = NOT_COMPLETE, post: str = "pending") -> str:
+    return rec(post=post, status=status).replace(ARROW_READ, body)
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "Read 1: unknown; need filed: connector:?",
+        "Read 1: no access; need filed: connector:<target>",
+        "Read 1: ?; need filed: connector:fleetd:GET /m",
+    ],
+)
+def test_placeholder_deferred_reads_refused(body: str) -> None:
+    assert any("placeholder" in p or "no real reason" in p for p in check(_with_read(body)))
+    second = _with_read(ARROW_READ + "\n" + body.replace("Read 1", "Read 2"))
+    assert any("placeholder" in p or "no real reason" in p for p in check(second))
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "Read 1: n/a; no access; need filed: connector:fleetd:GET /misses (matches: yes)",
+        "Read 1: no access; need filed: connector:fleetd:GET /misses (matches: yes)",
+    ],
+)
+def test_deferred_read_refused_on_complete(body: str) -> None:
+    assert any("did not run" in p for p in check(_with_read(body, "complete", GOOD_POST)))
+
+
+@pytest.mark.parametrize("note", ["", " (matches: yes)"])
+@pytest.mark.parametrize("status", [NOT_COMPLETE, "complete"])
+def test_no_live_items_na_read_passes_at_both_statuses(note: str, status: str) -> None:
+    text = _with_read("Read 1: n/a" + note, status, GOOD_POST).replace("Live items: sensor.x", "Live items: none")
+    assert check(text) == []
+
+
+def test_na_read_refused_with_conflicting_live_items() -> None:
+    text = _with_read("Read 1: n/a", NOT_COMPLETE).replace("Live items: sensor.x", "Live items: none\nLive items: sensor.x")
+    assert any("needs a reason" in p for p in check(text))
+
+
+def test_prose_starting_with_previous_build_passes_but_bare_label_fails() -> None:
+    assert check(rec() + "\nPrevious build is available from CI.\n") == []
+    bare = rec().replace("Synced and healthy / previous build ready to reflash: build 1", "Previous build ready to reflash")
+    assert any("no value after the label" in p for p in check(bare))
+
+
+def test_doc_example_with_filled_post_deploy_before_and_after_read_replaced() -> None:
+    block = _misses_example().replace("-> pending", "-> 2026-12-01 10:00 0 new misses")
+    assert check(block) == []
+    assert any("did not run" in p for p in check(block.replace("Status: ready for merge, not complete", "Status: complete")))
+    done = block.replace("Status: ready for merge, not complete", "Status: complete")
+    done = done.replace(done.split("Read 1:")[1].splitlines()[0], " fleetd GET /misses at 2026-12-01 10:00 -> 0 new misses (matches: yes)")
+    assert check(done) == []

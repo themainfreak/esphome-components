@@ -75,7 +75,7 @@ Status: <ready for merge, not complete | complete>
 Check a report before saying "complete": `python3 script/check_completion_record.py <file with the PR body or report>`.
 It always exits 1 when a record line (including `Status:`) is missing, a `<...>` placeholder is left,
 `Expected:` is empty, `Undos:` is empty or `n/a` (one line, or bullets directly below it), or there is more
-than one `Status:` line. Placeholders are refused on the Undos bullets too, and `n/a`, `none`, `?` and `pending` count as no undo. A `Read N:` line without `->` must give its reason and name its `need`. A failed read after `->` is refused at every status. A read note such as `(matches: yes, quoted above)` is fine; `yes/no` is not. When the status is anything but exactly "ready for merge, not complete", it also
+than one `Status:` line. Placeholders are refused on the Undos bullets too, and `n/a`, `none`, `?` and `pending` count as no undo. The checker validates the lines given: it does not check that every live item has its own `Read N` or post-deploy line, nor that a post-deploy output matches; the reviewer checks coverage. A `Read N:` line without `->` must give its reason and name its `need`. A failed read after `->` is refused at every status. A read note such as `(matches: yes, quoted above)` is fine; `yes/no` is not. When the status is anything but exactly "ready for merge, not complete", it also
 exits 1 if a read failed, did not match (`matches: yes` is required), or the post-deploy check is pending,
 empty, `?`, unknown, unavailable or has no read time. It exits 2 on bad usage. Wiring it into the seat's refusal of "complete" is
 fleet task 1303 (`live-checks-pack`); that task should call this script.
@@ -104,7 +104,7 @@ Status: ready for merge, not complete
 
 Notes on the example:
 
-- "Read 1" is whatever pre-deploy read your task really has. The example shows a deferred read: no `->`, a reason, and `need filed: <kind>:<target>`. A deferred read is refused when the status says complete. When Live items is `none`, write `Read 1: n/a`. The misses item itself is only the pending post-deploy line.
+- "Read 1" is whatever pre-deploy read your task really has. The example shows a deferred read: no `->`, a reason, and `need filed: <kind>:<target>`. A deferred read is refused when the status says complete. When Live items is `none`, write `Read 1: n/a`. To complete, replace the deferred Read 1 with the real timed read (`Read 1: <path> at <time> -> <output> (matches: yes)`); the same observation may fill the post-deploy line, no second live read is needed. The misses item itself is only the pending post-deploy line.
 - The Undos line fits a documentation-only change. A record for a firmware or home change still needs the
   step-6 undos: `git revert` plus the Argo sync (or reflashing the previous build), and the Home Assistant
   backup restore.
