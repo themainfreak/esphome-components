@@ -142,15 +142,12 @@ review and before any report:
 - Before you report, run `python3 script/check_completion_record.py <file>` on the record and stop on a
   non-zero exit.
 
-## Rounds exhausted on a missing live read (miss 759)
+## Rounds exhausted on a missing live read (miss 759, miss 990)
+
+Miss 990 (task 234, `home` PR 189): review rounds ran out (recorded why: "the builder can't fix the blocking findings in its rounds: a capability fix"); its record is `docs/live-reads/live-checks-miss-990.md`.
 
 Miss 759 (task 2852, `esphome-components` PR 59): the review ran out of rounds because the change was called
 complete before its live items were read ("?"). Before the first `merge_ready`, the PR body must already hold
 the completion record with a quoted `Read 1` (or the reason none can run) and an `Expected:` line. If the record
 is missing, do not ask for the review: run the reads first. A record that the checker rejects (exit 1) is not
 "ready for review" either. Example record: `docs/live-reads/live-checks-miss-759.md`. The checker rejects a `Read N: ... -> ?` line even when the status is "not complete"; a read that cannot run is written without `->`, with its reason and the `need`.
-
-## Rounds exhausted again (miss 990)
-
-Miss 990 (task 234, `home` PR 189): same cause as miss 759. Run the reads and write the record before the
-first review request. Example record: `docs/live-reads/live-checks-miss-990.md`.
