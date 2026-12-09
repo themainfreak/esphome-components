@@ -47,6 +47,12 @@ task 2801 (covering 1303; not confirmed as landed); until it has, and while no C
    each read matching its expected value, says "complete". A live item whose expected value is not written
    down before the review is itself a failure: write it (entity, value) in the PR, and if the criteria give
    no read-only read for it, ask for one (step 2) instead of merging.
+11. Miss 1021 (task 3795, `esphome-components` PR 100): the review rounds ran out and the live acceptance read
+   "?" after the merge. Before `merge_ready`, run each live read the criteria name with `connector_call`
+   (read only) and quote it with its read time. A read that is not possible before the deploy is written as a
+   post-deploy check, and the report says "ready for merge, not complete". A criterion that no seat can read
+   (for example `fleetd misses --class live_failed`, memory 215) is named in the PR as a post-deploy check for
+   the fleet operator; do not claim it passed.
 
 ## Completion record (required before "complete")
 
@@ -149,3 +155,36 @@ complete before its live items were read ("?"). Before the first `merge_ready`, 
 the completion record with a quoted `Read 1` (or the reason none can run) and an `Expected:` line. If the record
 is missing, do not ask for the review: run the reads first. A record that the checker rejects (exit 1) is not
 "ready for review" either. Example record: `docs/live-reads/live-checks-miss-759.md`. The checker rejects a `Read N: ... -> ?` line even when the status is "not complete"; a read that cannot run is written without `->`, with its reason and the `need`.
+
+## Review: live acceptance items (miss 708, `approved_without_live_proof`)
+
+Miss 708 (task 44, `home` at feaa12b15539): an earlier verdict (1684) listed live items and the approving
+verdict (2389) dropped them. The squad's review loadout therefore applies these rules to every change with a
+live surface (firmware here under `esphome/**`, `platformio.ini`, `sdkconfig.defaults*`; any `home` deploy path):
+
+1. The review lists `live_acceptance` items: each live item of the task's criteria, with its read-only read
+   and its expected value (entity and value; for an item with no entity, such as "no new live_failed miss",
+   the read named by the need or post-deploy-check route above), or states "none" with the reason the change
+   has no live surface.
+2. An approval carries forward every live item an earlier verdict of the same change listed. It may drop one
+   only by naming it and saying why it no longer applies; a silent drop is a refusal.
+3. A change with a live surface and no `live_acceptance` list, or no completion record block above in the PR
+   body, is refused (verdict "reject"), not approved. Once the items are listed and the record shows "ready
+   for merge, not complete", the reviewer may approve; completion stays the member's to claim after the
+   post-deploy read.
+4. A live item with no read-only read is raised (a `need`, see the live-check steps above), not skipped.
+
+`python3 script/check_review_verdict.py VERDICT.json [EARLIER.json ...] [--record PR_BODY.txt]` enforces rules
+1-3 on a verdict in the reviewer's format (`verdict` approve or reject, `live_surface` true or false,
+`live_acceptance` items with `check`, `how`, `pass`, `none_reason`, `dropped` items with `check`, `why`; every
+text field must be a non-empty string, so `null`, numbers and lists fail). It fails closed on a missing or
+unknown `verdict` or `live_surface`, in the verdict and in each earlier verdict, and on a malformed
+`live_acceptance` or `dropped`. An approval must keep each earlier live item with the same `how` and `pass`;
+changing either, like removing the item, needs a `dropped` entry with its reason. Rule 3 needs the PR body:
+with `--record` the checker also runs `script/check_completion_record.py` on it, and a live-surface approval
+checked without `--record` fails. Tests: `tests/script/test_check_review_verdict.py`.
+
+Status of the loadout: the reviewer's instructions and the point where fleetd accepts an approval are
+fleet-owned and are not in this repo, so this repo cannot wire the checker in. The subtask request to squad
+fleet was refused (task 2769 has no parent task); the main must route it. Until it is wired, the reviewer or
+the merge queue runs the checker by hand on a live-surface change.
