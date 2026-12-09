@@ -94,4 +94,12 @@ Read time of every refusal below: 2026-12-09T18:24Z (UTC).
 - Post-deploy read-only check: `connector_call homeassistant WS /config/device_registry/list` must return the registry body, then the webostv device `sw_version` and `model` are quoted with the read time.
 - Undo: `git revert` of this docs commit; the connector rule, once applied, is removed by restoring the previous 11-rule allow list.
 
-Status: ready for merge, not complete. The capability is not available to task 2845.
+### Task 3827, filed request (rework round 2)
+
+- Rejected: change 2231 (holder row for `WS /config/device_registry/*`). The reviewer found the wildcard also matches mutating commands (`config/device_registry/update`, `remove_config_entry`).
+- Filed: change 2313, a holder row `connector.read` on `connector:homeassistant WS /config/device_registry/list` (exact path, no wildcard), holder connector `homeassistant`, pending for the steward. It serves task 3827 (asked by 2845). The older subtask 3006 (fleet squad) for the same narrow rule is also standing.
+- The `set_connector` refusal (HTTP 403, the connector id is compared with the whole gap target) is an observation from the refusal text only, with the payload given above; it is not a confirmed defect and no defect id is filed.
+- Post-deploy check (read-only): `connector_call homeassistant WS /config/device_registry/list` must return the registry; then the webostv device `sw_version` and `model` are quoted with the read time. A read at 2026-12-09 this run was still refused (HTTP 403, 11 rules).
+- Undo: `git revert` of this docs commit; an applied rule is removed by restoring the 11-rule allow list.
+
+Status for task 3827: ready for merge, not complete (this status is scoped to task 3827 and is not the file's completion record). The capability is not available until change 2313 or subtask 3006 is applied.
