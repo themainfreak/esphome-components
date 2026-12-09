@@ -34,3 +34,9 @@ Synced and healthy (GitOps) / previous build ready to reflash (firmware): n/a, d
 Undos: git revert of the merge commit
 Status: ready for merge, not complete
 ```
+
+## Task 3826 (LG TV, need 1232 / task 2852)
+
+- Read 2026-12-09 (task 3826): `connector_call homeassistant WS /config/device_registry/list` -> refused, HTTP 403, same allow list as above. The rule is still not applied, so device d2bf25dceff2f63a6ea4f3e1daf70773 cannot be read from a seat.
+- Filed gap_propose change 2166 (a holder row for `connector.read` on `connector:homeassistant*`), pending for the steward. The connector's own allow rule (`WS /config/device_registry/list`, read-only) still needs the steward or the fleet squad to apply it.
+- No device value was read; none is quoted.
