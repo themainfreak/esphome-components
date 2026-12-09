@@ -371,6 +371,8 @@ def test_miss_739_not_run_read_with_reason_ok_when_not_complete() -> None:
 
 
 def test_live_checks_says_own_repo_files_need_no_web_read() -> None:
+    from pathlib import Path
+
     doc = (Path(__file__).parents[2] / "LIVE_CHECKS.md").read_text()
     assert "Do not file a `need` for `web.read` on" in doc
     assert "github_read" in doc
