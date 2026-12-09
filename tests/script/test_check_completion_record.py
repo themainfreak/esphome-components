@@ -236,3 +236,20 @@ def test_miss_755_record_refused_when_complete() -> None:
     assert check(
         _miss_755_record().replace("Status: ready for merge, not complete", "Status: complete")
     )
+
+
+def _task_3694_record() -> str:
+    from pathlib import Path
+
+    doc = (Path(__file__).parents[2] / "docs/live-reads/fleetd-misses-read-task-3694.md").read_text()
+    return doc.split("```")[1].removeprefix("\n")
+
+
+def test_task_3694_record_accepted() -> None:
+    assert check(_task_3694_record()) == []
+
+
+def test_task_3694_record_refused_when_complete() -> None:
+    assert check(
+        _task_3694_record().replace("Status: ready for merge, not complete", "Status: complete")
+    )
