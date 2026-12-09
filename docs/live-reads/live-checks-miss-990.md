@@ -15,7 +15,7 @@ Documentation only: no firmware, no `home` change, no device touched.
 ```
 Live items: no new live_failed miss for squad homeassistant
 Expected: no new live_failed miss for squad homeassistant after this closes
-Read 1: no read can run from the seat: the item is the fleetd misses count (`misses --class live_failed`), which no connector target reaches; the `need` (capability `connector.read`, target `connector:fleetd:GET /misses?class=live_failed&squad=homeassistant`) was filed in this task's rework run (state: open, see the task's blockers)
+Read 1: no read can run from the seat: the item is the fleetd misses count (`misses --class live_failed`), which no connector target reaches; need filed: connector:fleetd:GET /misses?class=live_failed&squad=homeassistant (capability `connector.read`), filed in this task's rework run (state: open, see the task's blockers)
 Post-deploy check: no new live_failed miss for squad homeassistant -> pending (owner: whoever holds the fleetd misses read, after the merge)
 Synced and healthy (GitOps) / previous build ready to reflash (firmware): n/a, documentation only
 Undos: git revert of the merge commit
