@@ -6,7 +6,7 @@ A live acceptance item asked for `GET /api/config/device_registry/list` on the `
 
 - Home Assistant has no REST endpoint at that path. Its device registry list is a websocket command (`config/device_registry/list`), like the entity registry list the connector already allows as `WS /config/entity_registry/list`. Source: Home Assistant developer docs, "WebSocket API" (https://developers.home-assistant.io/docs/api/websocket); the REST API docs (https://developers.home-assistant.io/docs/api/rest) list no registry endpoint.
 - The `GET /api/config/device_registry/list` form stays refused for good. The `WS` form is the one to read: method `WS`, path `/config/device_registry/list`.
-- The connector's allow rules are fleet config (fleetd connector config), owned by the fleet squad, not part of this repo. The current refusal is quoted in full in the completion block (Read 1); it is the evidence for the rule set, not any older partial read.
+- The connector's allow rules are fleet config (fleetd connector config), owned by the fleet squad, not part of this repo. The current refusal, with the full rule list, is quoted under "Observed refusals" (task 3005, 2026-12-05T06:33:34Z); it is the evidence for the rule set, not any older partial read.
 - The one fix is one more read-only rule, `WS /config/device_registry/list`. Nothing wider.
 
 ## Requests and routes (one record)
@@ -17,7 +17,7 @@ A live acceptance item asked for `GET /api/config/device_registry/list` on the `
 
 ## Pending request
 
-Subtask 3006 (fleet squad, repo fleet-next, filed by task 3005) is the request for the single rule `WS /config/device_registry/list`. It is merged. The rule was still refused at the read of 2026-12-05T06:33:34Z, so the connector config may not be deployed yet. The next step is a read-only recheck of the call forms below; do not file another need unless 3006 is shown reverted. Needs 1238/1231 (task 2872, failed) and 1232 (gap 530, see `docs/live-reads/lg-tv-home-197.md`) are superseded by 3006.
+Subtask 3006 (fleet squad, repo fleet-next, filed by task 3005) is the request for the single rule `WS /config/device_registry/list`. It is recorded as merged by the task that filed it (task 3005); no merge commit is quoted in the records this seat can read, so the reading that shows it merged is the refusal below. The rule was still refused at the read of 2026-12-05T06:33:34Z, so the connector config may not be deployed yet. The next step is a read-only recheck of the call forms below; do not file another need unless 3006 is shown reverted. Needs 1238/1231 (task 2872, failed) and 1232 (gap 530, see `docs/live-reads/lg-tv-home-197.md`) are superseded by 3006.
 
 ## Observed refusals (each is one attempt, not a verdict on the form)
 
@@ -38,7 +38,9 @@ Subtask 3006 (fleet squad, repo fleet-next, filed by task 3005) is the request f
   - The stored connector object cannot be read from the seat, so a copy that differs only in `allow` cannot be built. The exact original payloads were not kept; the key sets above are the most that survive. If the original run logs are found, replace attempts 1 and 2 with them.
 - Other routes refused: `need` `connector.admin` ("a capability ask is never nested deeper than 2", chain 2850 <- 2845 <- 1920 <- 1183 <- 1148) and `subtask_request` to the fleet squad (task 2850 has no parent task).
 - Escalation: session reply 817 (task 2850's seat) asked the steward to apply the one rule. If blocker 8628 still has no holder, follow reply 817. A separate ask to task 2850's main is not recorded with its own reference, so it is not claimed here.
-- Need 1231 and need 1232 (gap 530, the LG TV task's request for the same read, see `docs/live-reads/lg-tv-home-197.md`): state NOT observed. Reads from this seat: blockers view, scopes `mine` and `squad`, states `all`, source `real`, at 2026-12-01T23:57:12Z (task 3036): no rows. On task 3697's runs the blockers view (scopes `squad` and `waiting_on_me`) was refused by the keeper with HTTP 503 "too many run connections from this address", and the tools `need` and `subtask_request` were not available to the run, so the read could not even be requested from here. The original UTC time of the blocker 8628 read was not recorded and cannot be recovered. Because the state could not be read from this seat, task 3697 filed need 2098 (gap 738, `connector.read` on `connector:homeassistant`, state `unheld`: no capability holder matches) for the timestamped read of needs 1231 and 1232, the duplicate reconciliation, and the rule itself. Need 2098 is the one live request for this rule; the session resumes when it is done and this record is then updated with the observed states and UTC read times.
+- Escalation, stated plainly: the only escalation on record is session reply 817 (task 2850's seat to the steward). No separate escalation to task 2850's main was made or is recorded; do not look for one.
+- Which request is live: subtask 3006 (see Pending request) is the one live route for the rule. Needs 1231 / gap 529 / blocker 8628 and 1232 / gap 530 are superseded by it. Their state was never observed: this seat's blockers view (scopes `mine` and `squad`, states `all`, source `real`) returned no rows at 2026-12-01T23:57:12Z (task 3036), and on task 3697's runs the view (scopes `squad` and `waiting_on_me`) was refused by the keeper with HTTP 503 "too many run connections from this address". The original UTC time of the blocker 8628 read was not recorded. A timestamped read of 1231 and 1232 needs a holder who can see needs; this record does not wait for one and does not depend on it.
+- Need 2098 (gap 738, `connector.read` on `connector:homeassistant`), filed by task 3697 to ask for that read: its state is `unheld` (no capability holder matches), so nobody will pick it up. It is withdrawn as a route: do not wait for it, and do not file another request for the rule while 3006 stands.
 - Scope: the GET path in the task title is not a real Home Assistant endpoint. `WS /config/device_registry/list` is the same read-only registry data, in the same form as the allowed `WS /config/entity_registry/list`. It is not a wider right. The `GET /api/config/device_registry/list` form stays refused for good.
 
 ## Completion record
@@ -49,7 +51,7 @@ This is the only completion block in this file.
 Live items: WS /config/device_registry/list on the homeassistant connector answers instead of being refused
 Expected: the call returns the device registry list (a successful result)
 Read 1: connector_call homeassistant WS /config/device_registry/list at 2026-12-05T06:33:34Z (task 3005) -> refused, HTTP 403 "not allowed on connector homeassistant: only GET /api/config, ... WS /config/entity_registry/list, WS /homeassistant/expose_entity/list" (matches: no)
-Post-deploy check: pending, the rule is not applied (subtask 3006 merged, rule still refused at 2026-12-05T06:33:34Z; older requests need 1231 / gap 529 / blocker 8628 and need 1232 / gap 530 not observed, need 2098 / gap 738 filed for their timestamped read)
+Post-deploy check: pending, the rule is not applied; live route is subtask 3006 (rule still refused at 2026-12-05T06:33:34Z); needs 1231 / 1232 superseded and never observed, need 2098 unheld and withdrawn; gap_propose attempt 2 key set partly unrecoverable (description/query presence not in the 2850/2875 records)
 Synced and healthy (GitOps) / previous build ready to reflash (firmware): n/a, documentation only
 Undos: git revert of the merge commit
 Status: ready for merge, not complete
