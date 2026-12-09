@@ -47,6 +47,11 @@ task 2801 (covering 1303; not confirmed as landed); until it has, and while no C
    each read matching its expected value, says "complete". A live item whose expected value is not written
    down before the review is itself a failure: write it (entity, value) in the PR, and if the criteria give
    no read-only read for it, ask for one (step 2) instead of merging.
+11. Miss 1024 (task 3826, PR 102): a change was called complete while its live read was only a record of
+   refused attempts. A note that a read was refused (HTTP 403, no value) is not a read. Before review,
+   either quote a successful read-only read with its read time and the entity's value, or quote the accepted
+   grant that makes the read available to the run. With neither, the status is "ready for merge, not
+   complete" and the report says which read is missing.
 
 ## Completion record (required before "complete")
 
