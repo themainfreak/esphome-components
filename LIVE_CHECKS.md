@@ -168,11 +168,15 @@ live surface (firmware here under `esphome/**`, `platformio.ini`, `sdkconfig.def
    post-deploy read.
 4. A live item with no read-only read is raised (a `need`, see the live-check steps above), not skipped.
 
-`script/check_review_verdict.py VERDICT.json [EARLIER.json ...] [--record PR_BODY.txt]` enforces rules 1-3 on a
-verdict in the reviewer's format (`verdict` approve or reject, `live_surface` true or false, `live_acceptance`
-items with `check`, `how`, `pass`, `none_reason`, `dropped` items with `check`, `why`). It fails closed on a
-missing or unknown `verdict` or `live_surface`, and on a malformed earlier verdict. With `--record` it also runs
-`script/check_completion_record.py` on the PR body. Tests: `tests/script/test_check_review_verdict.py`.
+`python3 script/check_review_verdict.py VERDICT.json [EARLIER.json ...] [--record PR_BODY.txt]` enforces rules
+1-3 on a verdict in the reviewer's format (`verdict` approve or reject, `live_surface` true or false,
+`live_acceptance` items with `check`, `how`, `pass`, `none_reason`, `dropped` items with `check`, `why`; every
+text field must be a non-empty string, so `null`, numbers and lists fail). It fails closed on a missing or
+unknown `verdict` or `live_surface`, in the verdict and in each earlier verdict, and on a malformed
+`live_acceptance` or `dropped`. An approval must keep each earlier live item with the same `how` and `pass`;
+changing either, like removing the item, needs a `dropped` entry with its reason. Rule 3 needs the PR body:
+with `--record` the checker also runs `script/check_completion_record.py` on it, and a live-surface approval
+checked without `--record` fails. Tests: `tests/script/test_check_review_verdict.py`.
 
 Status of the loadout: the reviewer's instructions and the point where fleetd accepts an approval are
 fleet-owned and are not in this repo, so this repo cannot wire the checker in. The subtask request to squad
