@@ -141,7 +141,7 @@ def test_cli_checks_record(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> N
 @pytest.mark.parametrize("key", ["check", "how", "pass"])
 @pytest.mark.parametrize("value", [None, 0, 1, [], ["x"], {}, {"a": "b"}, " "])
 def test_item_field_not_a_string_refused(key: str, value: Any) -> None:
-    item = dict(ITEM, **{key: value})
+    item = {**ITEM, key: value}
     assert check(verdict(live_acceptance=[item]))
 
 
@@ -181,12 +181,12 @@ def test_malformed_earlier_header_refused(old: dict[str, Any]) -> None:
 
 @pytest.mark.parametrize("key", ["how", "pass"])
 def test_earlier_item_weakened_without_drop_refused(key: str) -> None:
-    weaker = dict(ITEM, **{key: "something weaker"})
+    weaker = {**ITEM, key: "something weaker"}
     assert check(verdict(live_acceptance=[weaker]), [verdict()])
 
 
 def test_earlier_item_changed_with_drop_reason_ok() -> None:
-    changed = dict(ITEM, how="GET /api/history/period?filter_entity_id=sensor.x")
+    changed = {**ITEM, "how": "GET /api/history/period?filter_entity_id=sensor.x"}
     v = verdict(
         live_acceptance=[changed],
         dropped=[{"check": ITEM["check"], "why": "history read replaces state read"}],
