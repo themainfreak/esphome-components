@@ -53,6 +53,11 @@ task 2801 (covering 1303; not confirmed as landed); until it has, and while no C
    post-deploy check, and the report says "ready for merge, not complete". A criterion that no seat can read
    (for example `fleetd misses --class live_failed`, memory 215) is named in the PR as a post-deploy check for
    the fleet operator; do not claim it passed.
+12. Miss 1024 (task 3826, PR 102): a change was called complete while its live read was only a record of
+   refused attempts. A note that a read was refused (HTTP 403, no value) is not a read. Before review,
+   either quote a successful read-only read with its read time and the entity's value, or quote the accepted
+   grant that makes the read available to the run. With neither, the status is "ready for merge, not
+   complete" and the report says which read is missing.
 
 ## Completion record (required before "complete")
 
