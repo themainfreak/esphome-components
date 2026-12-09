@@ -236,3 +236,17 @@ def test_miss_755_record_refused_when_complete() -> None:
     assert check(
         _miss_755_record().replace("Status: ready for merge, not complete", "Status: complete")
     )
+
+
+def test_miss_739_complete_with_unrun_read_refused() -> None:
+    """Miss 739: called complete, then the live read was "?"; the reviewer found no read run."""
+    assert check(rec(read="not run", m="yes"))
+    assert check(rec(read="?", m="yes", post="?"))
+
+
+def test_miss_739_not_run_read_with_reason_ok_when_not_complete() -> None:
+    record = rec(status="ready for merge, not complete").replace(
+        "Read 1: GET /api/states/sensor.x at 10:00 -> on (matches: yes)",
+        "Read 1: miss count not reachable from the seat, need filed",
+    )
+    assert check(record) == []
