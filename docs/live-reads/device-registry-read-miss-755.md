@@ -68,3 +68,12 @@ Synced and healthy (GitOps) / previous build ready to reflash (firmware): n/a, d
 Undos: git revert of the merge commit
 Status: ready for merge, not complete
 ```
+
+## Task 3827 (rule class `WS /config/device_registry/*`)
+
+Task 3827 asked for one allow rule covering the class, for example `WS /config/device_registry/*`, so that later paths of the class need no new request. Routes tried from its seat:
+
+- `gap_propose` `set_connector` (id `homeassistant`, base_url, the 11 existing rules plus `WS /config/device_registry/*`): refused, HTTP 403, "connector homeassistant is not the one this task's gap names (`connector:homeassistant WS /config/device_registry/list`)". The ids `homeassistant`, `connector:homeassistant`, the full gap target and `homeassistant WS /config/device_registry/list` were all refused the same way.
+- `connector_call` `homeassistant` `WS` `/config/device_registry/list`: refused, HTTP 403, same allow-rule list as above (11 rules, no device registry rule).
+
+What is needed from someone who can edit the connector config: add the single rule `WS /config/device_registry/*` (read-only, covers `list`) to connector `homeassistant` and keep the 11 existing rules. Nothing wider. Until then the capability is not available to task 2845 and its checks (rule allowed, webostv `sw_version` and `model` quoted with a read time) cannot run.
