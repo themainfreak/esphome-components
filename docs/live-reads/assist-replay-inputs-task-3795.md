@@ -16,12 +16,16 @@ and `CASES.tsv`, to run a replay.
 - Capturing a body means sending a request to the live voice pipeline. Assist can control devices, so this is
   refused as a test (home device rules). Writing the files by hand would invent content.
 
-## How the asking run can go on
+## Open routes (not filed from this run)
 
-1. Read the files where the replay owner keeps them (`CASES.tsv` and the request templates are not located; no source repo or commit is known; this seat gets 403 on `portkey`).
-2. For HA state during the replay, name the exact read-only reads needed (state, history, logbook, entity or
-   expose list); this seat can run them through the connector.
-3. A live capture is not the founder's call for read-only questions; the blocker is that the connector's allow list has no call that returns a request body. Device-control utterances stay forbidden.
+- Search of `home`, `portkey-media`, `remux`, `stream-curator`, `coreelec-portkey`: not completed. In an earlier run the
+  `import_files` and `github_read` calls on `home` and `portkey-media` timed out at 60 s (no time or error text was kept).
+  In this run the `github_read`, `import_files` and `need` tools were not available to the seat, so no retry could run and
+  `remux`, `stream-curator` and `coreelec-portkey` were never searched. The result for those repos is unknown.
+- `need` `repo.read` on `repo:portkey` (seat gets 403 there): its filing timed out in the earlier run and was not filed
+  in this one. No need id exists. The next run with the tools must file it and record the id here.
+- A live capture of a request body is a pipeline run against the live voice setup, so it is a live exercise under O2 and
+  needs the founder's recorded authorization first. Nothing here is permission to run one.
 
 ## Record
 
