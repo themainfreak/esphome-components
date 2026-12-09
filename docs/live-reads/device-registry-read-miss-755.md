@@ -74,3 +74,24 @@ Synced and healthy (GitOps) / previous build ready to reflash (firmware): n/a, d
 Undos: git revert of the merge commit; it worked when `git show HEAD:docs/live-reads/device-registry-read-miss-755.md` on the reverted main fails (file absent from the tree) or shows the pre-change text
 Status: ready for merge, not complete
 ```
+
+## Task 3827 (rule class request, narrowed to the exact path)
+
+Task 3827 first asked for one allow rule covering the class `WS /config/device_registry/*`. That form is **withdrawn**: a wildcard also matches mutating websocket commands (`config/device_registry/update`, `remove_config_entry`), so it is not read-only. The only rule this record asks for is the exact one already requested above:
+
+- `WS /config/device_registry/list` (method `WS`, path `/config/device_registry/list`), read-only. Nothing wider. Later registry paths need their own exact-path request.
+
+Routes tried from task 3827's seat (all refused; each is one attempt, read 2026-12-09, UTC):
+
+- `gap_propose` `set_connector` (id `homeassistant`, base_url, the 11 existing rules plus the wildcard form, now withdrawn): refused, HTTP 403, "connector homeassistant is not the one this task's gap names (`connector:homeassistant WS /config/device_registry/list`)". The ids `homeassistant`, `connector:homeassistant`, the full gap target and `homeassistant WS /config/device_registry/list` were all refused the same way. This is an observation from the refusal text only, not a confirmed defect; no defect id is filed.
+- `subtask_request` to squad fleet: refused, "task 3827 has no parent task".
+- `need` `connector.admin` on `connector:homeassistant`: refused, "never nested deeper than 2" (3827 <- 2845 <- 1920 <- 1183 <- 1148).
+- Change 2231 (holder row for the wildcard): rejected by the reviewer for the reason above.
+- Change 2313 (holder row `connector.read` on `connector:homeassistant WS /config/device_registry/list`, exact path): filed, pending for the steward. Subtask 3006 for the same rule also stands.
+- `connector_call homeassistant WS /config/device_registry/list`: refused, HTTP 403, 11 rules, none for the device registry.
+
+Post-deploy check (read-only, for whoever applies the rule; this seat cannot read it before): `connector_call homeassistant WS /config/device_registry/list` must return the registry body; then quote the webostv device `sw_version` and `model` with the read time. A refusal is not a read.
+
+Undo: `git revert` of this docs commit; an applied rule is removed by restoring the 11-rule allow list.
+
+Status for task 3827: ready for merge, not complete. The capability is not available until change 2313 or subtask 3006 is applied.
