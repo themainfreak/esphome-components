@@ -24,7 +24,7 @@ with the request state in the session inbox. Until it is applied, the state is: 
 ```
 Live items: connector_call fleetd GET /misses?class=live_failed&squad=homeassistant answers instead of being refused
 Expected: the call returns the misses list (a successful result)
-Read 1: not run, no connector_call on fleetd from this seat; need: connector.call on connector:fleetd, state requested (read time: none) (matches: no)
+Read 1: not run, no connector_call on fleetd from this seat; need filed: connector.call:connector:fleetd, state requested (read time: none) (matches: no)
 Post-deploy check: pending, the rule is not applied; read connector_call fleetd GET /misses?class=live_failed&squad=homeassistant and expect a 200 with a list
 Synced and healthy (GitOps) / previous build ready to reflash (firmware): n/a, documentation only
 Undos: git revert of the merge commit

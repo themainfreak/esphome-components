@@ -10,7 +10,7 @@ no unfilled <...> placeholder, a real Undos entry (on the line or as bullets bel
 not "n/a"), and a non-empty Expected line. Only a single status line that says
 "not complete" skips the match and post-deploy checks. A failed read ("?", unknown, ...)
 after "->" is refused at every status. A Read line without "->" needs a reason and
-"need filed: <capability-kind>:<target>" (or "n/a" when every Live items line says none); a deferred read never passes a complete claim. The checker validates the lines given; it does not check that every live item has its own Read N or post-deploy line, nor that a post-deploy output matches. Anything else (a missing status, "complete", "completed",
+"need filed: <kind>:<id>:<path>" (the kind may have a dot, e.g. connector.read; the reason may come before or after the marker) (or "n/a" when every Live items line says none); a deferred read never passes a complete claim. The checker validates the lines given; it does not check that every live item has its own Read N or post-deploy line, nor that a post-deploy output matches. Anything else (a missing status, "complete", "completed",
 "done") is a claim of completion and fails closed. More than one Status line fails.
 """
 
@@ -30,13 +30,16 @@ REQUIRED = (
     "Status:",
 )
 TIME_RE = re.compile(r"^(\d{4}-\d{2}-\d{2}[T ])?\d{1,2}:\d{2}(:\d{2})?(\.\d+)?(Z|[+-]\d{2}:?\d{2})?\s*")
-DEFERRED_RE = re.compile(r"\bneed(?: filed)?:\s*[\w-]+:\S+", re.I)
+DEFERRED_RE = re.compile(r"\bneed(?: filed)?:\s*[\w.-]+:[\w.-]+:(?:(?:GET|WS|POST|HEAD)\s+)?\S+", re.I)
 NA_RE = re.compile(r"n/a(,? no live items?)?\.?", re.I)
 LABEL_ONLY_RE = re.compile(
     r"(synced and healthy( \(gitops\))?( / previous build ready to reflash( \(firmware\))?)?"
     r"|previous build ready to reflash( \(firmware\))?)\.?",
     re.I,
 )
+# the same label with only trailing prose and no value ("Synced and healthy (GitOps), to confirm after deploy")
+LABEL_PROSE_RE = re.compile(r"(synced and healthy|previous build ready to reflash)[^:]*", re.I)
+MATCHES_NOTE_RE = re.compile(r"\(matches:\s*yes\b[^)]*\)", re.I)
 PLACEHOLDER_RE = re.compile(r"<[^<>]+>")
 FAILED_READS = ("?", "unknown", "unavailable", "none", "null", "", "not run", "n/a", "na", "pending")
 
@@ -87,9 +90,9 @@ def _undos_problems(text: str) -> list[str]:
 
 def _read_kind(line: str, lines: list[str]) -> str:
     """One class per Read N line: read (has '->'), na (no live items) or deferred."""
-    if "->" in line:
+    if "->" in line and not DEFERRED_RE.search(line.split("->", 1)[1]):
         return "read"
-    body = re.sub(r"\(matches:\s*yes\)", "", line.split(":", 1)[1], flags=re.I).strip()
+    body = MATCHES_NOTE_RE.sub("", line.split(":", 1)[1]).strip()
     declared = [x.split(":", 1)[1].strip().rstrip(".").lower() for x in lines if x.lower().startswith("live items:")]
     if declared and all(d == "none" for d in declared) and NA_RE.fullmatch(body):
         return "na"
@@ -100,12 +103,14 @@ def _deferred_problem(body: str) -> str:
     """Why a deferred read is not valid, or an empty string."""
     found = DEFERRED_RE.search(body)
     if not found:
-        return "read without '->' needs a reason and 'need filed: <kind>:<target>'"
-    reason = body[: found.start()].strip(" ;,.:-")
+        return "read without '->' needs a reason and 'need filed: <kind>:<id>:<path>' (no placeholder, no short target)"
+    reason = (body[: found.start()] + " " + body[found.end() :]).strip(" ;,.:-")
     target = found.group(0).split(":", 2)[2].strip().strip("\"'`")
     if len(re.findall(r"[a-z]{3,}", reason, re.I)) == 0 or reason.lower() in FAILED_READS:
         return "deferred read has no real reason"
-    if PLACEHOLDER_RE.search(body) or target.startswith(("?", "<")) or target.lower() in FAILED_READS:
+    if PLACEHOLDER_RE.search(body) or any(
+        seg.strip().lower() in FAILED_READS for seg in re.split(r"[:\s]+", target)
+    ) or target.startswith("<"):
         return "deferred read has a placeholder reason or target"
     return ""
 
@@ -126,7 +131,9 @@ def check(text: str) -> list[str]:
     if len(statuses) > 1:
         problems.append("more than one 'Status:' line: keep a single record")
     for line in lines:
-        if line.lower().startswith(tuple(k.lower() for k in REQUIRED)) and PLACEHOLDER_RE.search(line):
+        if (
+            line.lower().startswith(tuple(k.lower() for k in REQUIRED)) or re.match(r"read \d+:", line.lower())
+        ) and PLACEHOLDER_RE.search(line):
             problems.append(f"unfilled placeholder: {line}")
     problems.extend(_undos_problems(text))
     for line in lines:
@@ -145,7 +152,7 @@ def check(text: str) -> list[str]:
             if problem:
                 problems.append(f"{problem}: {line}")
     for line in lines:
-        if LABEL_ONLY_RE.fullmatch(line):
+        if LABEL_ONLY_RE.fullmatch(line) or (LABEL_PROSE_RE.fullmatch(line) and ":" not in line):
             problems.append(f"no value after the label: {line}")
     if len(statuses) == 1 and re.fullmatch(
         r"status:\s*ready for merge, not complete\.?", statuses[-1], re.I
@@ -167,7 +174,7 @@ def check(text: str) -> list[str]:
             elif not re.search(r"\(matches:\s*yes\b(?!\s*/)", low):
                 problems.append(f"read has no 'matches: yes': {line}")
         elif low.startswith("post-deploy check:"):
-            if "pending" in (line.split("->", 1)[1].lower() if "->" in line else low):
+            if re.search(r"(?<![\w-])pending(?![\w-])", line.split("->", 1)[1].lower() if "->" in line else low):
                 problems.append("complete claimed while the post-deploy check is pending")
             elif "->" not in line:
                 problems.append(f"post-deploy check has no read: {line}")
