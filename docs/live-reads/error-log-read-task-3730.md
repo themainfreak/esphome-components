@@ -19,7 +19,7 @@ A live check asked for `GET /api/error_log` on the `homeassistant` connector. Th
 ```
 Live items: GET /api/error_log on the homeassistant connector from squad fleet is answered, not refused
 Expected: the call returns HTTP 200 with the log text (it is not refused with "matches none of its allow rules")
-Read 1: not run, this run had no connector_call tool (matches: no)
+Read 1: not run, this run had no connector_call tool; need filed: connector:homeassistant:GET /api/error_log (matches: no)
 Post-deploy check: pending, the rule is not applied; read connector_call homeassistant GET /api/error_log after the connector change lands
 Synced and healthy (GitOps) / previous build ready to reflash (firmware): n/a, documentation only
 Undos: git revert of the merge commit
