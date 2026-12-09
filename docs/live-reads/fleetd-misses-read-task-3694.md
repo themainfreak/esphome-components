@@ -1,33 +1,30 @@
-# fleetd misses read (task 3694, for task 2500)
+# fleetd misses read: the capability behind misses 1054 and 1056
 
-Task 2500 needs a read of `GET /misses?class=live_failed&squad=homeassistant` through connector `fleetd`.
-The seat has no `connector_call` on `fleetd`, so the read cannot run. Documentation only: no firmware, no
-`home` change, no device touched.
+Misses 1054 (`esphome-components:pr49:review`, task 2769) and 1056 (`esphome-components:pr93:review`,
+task 3694) share one cause: the live acceptance item is a read of the fleetd misses list
+(`GET /misses?class=live_failed&squad=homeassistant`), and no connector the seat holds reaches it. The review
+cannot pass until that read can run. This is a capability gap, not a code defect.
+This file is the single record for it; `live-checks-miss-1005.md` is the same gap seen from task 3790.
+Documentation only: no firmware, no `home` change, no device touched.
 
-## The one change asked for
+## The capability needed
 
-One allow-rule change of connector `fleetd` (a `set_connector` change that changes only `allow`; the connector
-config is fleet-owned and is not in this repo):
+Capability `connector.call`, target `connector:fleetd`: one allow-rule change of the connector (fleet-owned, not in
+this repo), changing only `allow`:
 
-- `GET /misses` with the query keys `class` and `squad` (the call task 2500 needs).
-- `GET /misses/*` (the read-only `/misses` resource).
-- Nothing wider: no write method, no other fleetd path.
+- `GET /misses` with the query keys `class` and `squad`.
+- `GET /misses/*` (read-only).
+- Nothing wider: no write method, no other path.
 
-Not verified: no fleetd rule text was read, so whether `GET /misses/*` alone would match the query form is
-unknown. That is why `GET /misses` with its query keys is listed as its own rule.
-
-## Status
-
-Nothing is filed and nothing is granted: this seat could not file the change (an earlier attempt was refused
-by the keeper with HTTP 503, "too many run connections"). The holder of the fleet connector config must file
-it, then tell task 2500's run. No request id exists yet.
+Filed with the `need` tool in this run (capability `connector.call`, target `connector:fleetd`); fleetd answers
+with the request state in the session inbox. Until it is applied, the state is: requested, not granted.
 
 ## Completion record
 
 ```
 Live items: connector_call fleetd GET /misses?class=live_failed&squad=homeassistant answers instead of being refused
 Expected: the call returns the misses list (a successful result)
-Read 1: not run, no connector_call on fleetd from this seat and no request id yet (read time: none) (matches: no)
+Read 1: not run, no connector_call on fleetd from this seat; need: connector.call on connector:fleetd, state requested (read time: none) (matches: no)
 Post-deploy check: pending, the rule is not applied; read connector_call fleetd GET /misses?class=live_failed&squad=homeassistant and expect a 200 with a list
 Synced and healthy (GitOps) / previous build ready to reflash (firmware): n/a, documentation only
 Undos: git revert of the merge commit
