@@ -368,3 +368,9 @@ def test_miss_739_not_run_read_with_reason_ok_when_not_complete() -> None:
         "Read 1: miss count not reachable from the seat; need filed: connector:fleetd:GET /misses",
     )
     assert check(record) == []
+
+
+def test_live_checks_says_own_repo_files_need_no_web_read() -> None:
+    doc = (Path(__file__).parents[2] / "LIVE_CHECKS.md").read_text()
+    assert "Do not file a `need` for `web.read` on" in doc
+    assert "github_read" in doc
