@@ -8,7 +8,9 @@ Loading this file at the seat's start (as a context pack for the squad's seats i
 "complete" without the quoted reads belong to the fleet model. That work is requested from the fleet squad
 as task 1303 (subtask `live-checks-pack`; done_when includes a test that a seat is refused "complete"
 when the live-read quotes are missing); this file merges after it. This file is the single source: the
-`home` repo links to it and keeps no copy.
+`home` repo links to it and keeps no copy. The only copy here is the record block in
+`.github/PULL_REQUEST_TEMPLATE.md`, kept verbatim by a test. Enforcement is requested from the fleet squad as
+task 2801 (covering 1303; not confirmed as landed); until it has, and while no CI job runs the checker, the rule is not machine-enforced.
 
 1. List every live item in the task's acceptance criteria.
 2. For each, name the exact read-only read (HA state, history, logbook or backup info through the
@@ -45,6 +47,12 @@ when the live-read quotes are missing); this file merges after it. This file is 
    each read matching its expected value, says "complete". A live item whose expected value is not written
    down before the review is itself a failure: write it (entity, value) in the PR, and if the criteria give
    no read-only read for it, ask for one (step 2) instead of merging.
+11. Miss 1021 (task 3795, `esphome-components` PR 100): the review rounds ran out and the live acceptance read
+   "?" after the merge. Before `merge_ready`, run each live read the criteria name with `connector_call`
+   (read only) and quote it with its read time. A read that is not possible before the deploy is written as a
+   post-deploy check, and the report says "ready for merge, not complete". A criterion that no seat can read
+   (for example `fleetd misses --class live_failed`, memory 215) is named in the PR as a post-deploy check for
+   the fleet operator; do not claim it passed.
 
 ## Completion record (required before "complete")
 
@@ -54,7 +62,7 @@ So the seat's final report and the PR body must carry this block; without it the
 ```
 Live items: <each live item from the acceptance criteria, or "none">
 Expected: <per live item, the entity and the value, written before the review>
-Read 1: <connector path> at <read time> -> <quoted output> (matches: yes/no)
+Read 1: <connector path> at <read time> -> <quoted output> (matches: yes)
 Post-deploy check: <entity and value that must be seen> -> <read time and quoted output, or "pending">
 Synced and healthy (GitOps) / previous build ready to reflash (firmware): <quote or name>
 Undos: <per step 6>
@@ -66,9 +74,11 @@ Status: <ready for merge, not complete | complete>
 - If a live item has no read-only read, say so and ask for one; do not skip it.
 
 Check a report before saying "complete": `python3 script/check_completion_record.py <file with the PR body or report>`.
-It exits 1 when a record line (including `Status:`) is missing, or when the status is anything but
-"not complete" while a read failed, did not match, or the post-deploy check is pending, empty, `?`, unknown,
-unavailable or has no read time. It exits 2 on bad usage. Wiring it into the seat's refusal of "complete" is
+It always exits 1 when a record line (including `Status:`) is missing, a `<...>` placeholder is left,
+`Expected:` is empty, `Undos:` is empty or `n/a` (one line, or bullets directly below it), or there is more
+than one `Status:` line. Placeholders are refused on the Undos bullets too, and `n/a`, `none`, `?` and `pending` count as no undo. A read note such as `(matches: yes, quoted above)` is fine; `yes/no` is not. When the status is anything but exactly "ready for merge, not complete", it also
+exits 1 if a read failed, did not match (`matches: yes` is required), or the post-deploy check is pending,
+empty, `?`, unknown, unavailable or has no read time. It exits 2 on bad usage. Wiring it into the seat's refusal of "complete" is
 fleet task 1303 (`live-checks-pack`); that task should call this script.
 
 ## Items that read misses ("no new live_failed miss")
@@ -123,6 +133,29 @@ connector allows it read-only as `WS /config/entity_registry/list` (and `WS /hom
 `GET /config/entity_registry/list` is refused (it matches no allow rule, and HA has no such REST path): do not
 call it, and do not file a `connector.read` need for it. Use the `WS` read and quote it with its read time.
 
+## Run the reads before the report (miss 739)
+
+Miss 739 (task 511, `home` PR 201): the change was called complete, then its live acceptance read "?" after
+the merge. The reviewer and the tie-break both refused it because no live read had been run. So, before the
+review and before any report:
+
+- Run every read of step 3 that can run now, through the `homeassistant` connector, and paste the quoted
+  output with its read time into the record. "Not run" is not a read.
+- Write the record's `Expected:` line (entity and value) before the review, not after it.
+- If an item's read is not reachable from the seat (for example a miss count), file the `need` named in the
+  misses section above in the first run, not after the review rounds are spent; the status stays
+  "ready for merge, not complete" until someone quotes that read.
+- Before you report, run `python3 script/check_completion_record.py <file>` on the record and stop on a
+  non-zero exit.
+
+## Rounds exhausted on a missing live read (miss 759)
+
+Miss 759 (task 2852, `esphome-components` PR 59): the review ran out of rounds because the change was called
+complete before its live items were read ("?"). Before the first `merge_ready`, the PR body must already hold
+the completion record with a quoted `Read 1` (or the reason none can run) and an `Expected:` line. If the record
+is missing, do not ask for the review: run the reads first. A record that the checker rejects (exit 1) is not
+"ready for review" either. Example record: `docs/live-reads/live-checks-miss-759.md`. The checker rejects a `Read N: ... -> ?` line even when the status is "not complete"; a read that cannot run is written without `->`, with its reason and the `need`.
+
 ## Review: live acceptance items (miss 708, `approved_without_live_proof`)
 
 Miss 708 (task 44, `home` at feaa12b15539): an earlier verdict (1684) listed live items and the approving
@@ -141,11 +174,15 @@ live surface (firmware here under `esphome/**`, `platformio.ini`, `sdkconfig.def
    post-deploy read.
 4. A live item with no read-only read is raised (a `need`, see the live-check steps above), not skipped.
 
-`script/check_review_verdict.py VERDICT.json [EARLIER.json ...] [--record PR_BODY.txt]` enforces rules 1-3 on a
-verdict in the reviewer's format (`verdict` approve or reject, `live_surface` true or false, `live_acceptance`
-items with `check`, `how`, `pass`, `none_reason`, `dropped` items with `check`, `why`). It fails closed on a
-missing or unknown `verdict` or `live_surface`, and on a malformed earlier verdict. With `--record` it also runs
-`script/check_completion_record.py` on the PR body. Tests: `tests/script/test_check_review_verdict.py`.
+`python3 script/check_review_verdict.py VERDICT.json [EARLIER.json ...] [--record PR_BODY.txt]` enforces rules
+1-3 on a verdict in the reviewer's format (`verdict` approve or reject, `live_surface` true or false,
+`live_acceptance` items with `check`, `how`, `pass`, `none_reason`, `dropped` items with `check`, `why`; every
+text field must be a non-empty string, so `null`, numbers and lists fail). It fails closed on a missing or
+unknown `verdict` or `live_surface`, in the verdict and in each earlier verdict, and on a malformed
+`live_acceptance` or `dropped`. An approval must keep each earlier live item with the same `how` and `pass`;
+changing either, like removing the item, needs a `dropped` entry with its reason. Rule 3 needs the PR body:
+with `--record` the checker also runs `script/check_completion_record.py` on it, and a live-surface approval
+checked without `--record` fails. Tests: `tests/script/test_check_review_verdict.py`.
 
 Status of the loadout: the reviewer's instructions and the point where fleetd accepts an approval are
 fleet-owned and are not in this repo, so this repo cannot wire the checker in. The subtask request to squad

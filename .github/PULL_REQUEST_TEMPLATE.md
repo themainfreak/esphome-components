@@ -49,3 +49,18 @@
 
 If user exposed functionality or configuration variables are added/changed:
   - [ ] Documentation added/updated in [esphome.io](https://github.com/esphome/esphome.io).
+
+## Live checks (squad homeassistant changes only; other PRs delete this section)
+
+The rules and the record format are in [LIVE_CHECKS.md](https://github.com/themainfreak/esphome-components/blob/main/LIVE_CHECKS.md), the single source of the rules. The block below is a verbatim copy of its record block, kept here only so it shows in the PR body: a test (`tests/script/test_check_completion_record.py`) fails when the two differ. Fill the block in place before review and keep only one `Status:` line; never leave it beneath another record. Write each live item's expected entity and value now. Keep the status "ready for merge, not complete" until every post-deploy read has run and matched. Quote only the state or value a read needs (entity ids only where the read needs them), never names, rooms or hosts.
+`python3 script/check_completion_record.py <file>` always checks the record format (required lines, no unfilled `<...>` placeholder, a real Undos entry, a non-empty Expected line, one Status line). When a completion is claimed it also checks that the reads match and the post-deploy read has a time and output; a "ready for merge, not complete" record skips those two. The script does not run in CI, and enforcement at the seat is requested as fleet task 2801 (it covers fleet task 1303, `live-checks-pack`), which has not been confirmed as landed, so the rule is not yet enforced by a machine here.
+
+```
+Live items: <each live item from the acceptance criteria, or "none">
+Expected: <per live item, the entity and the value, written before the review>
+Read 1: <connector path> at <read time> -> <quoted output> (matches: yes)
+Post-deploy check: <entity and value that must be seen> -> <read time and quoted output, or "pending">
+Synced and healthy (GitOps) / previous build ready to reflash (firmware): <quote or name>
+Undos: <per step 6>
+Status: <ready for merge, not complete | complete>
+```
