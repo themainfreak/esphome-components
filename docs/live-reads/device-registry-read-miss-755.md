@@ -85,7 +85,7 @@ What is needed from someone who can edit the connector config: add the single ru
 
 ### Task 3827, rework round 1 (routes tried again)
 
-Read time of every refusal below: see each line (UTC).
+Read time of every refusal below: 2026-12-09T18:24Z (UTC).
 
 - Class rule versus single path: `WS /config/device_registry/*` is the same kind of right as the earlier `/list` request, read only (a websocket `config/device_registry/*` read, same as the allowed `WS /config/entity_registry/list`). The task asks for the class rule so later paths join one request. If the owner prefers the narrow form, `WS /config/device_registry/list` alone meets task 2845's need. The class rule supersedes the single-path rule; it is not applied either way.
 - `subtask_request` to squad fleet: refused, "task 3827 has no parent task".
