@@ -30,7 +30,7 @@ REQUIRED = (
 )
 TIME_RE = re.compile(r"^(\d{4}-\d{2}-\d{2}[T ])?\d{1,2}:\d{2}(:\d{2})?(\.\d+)?(Z|[+-]\d{2}:?\d{2})?\s*")
 PLACEHOLDER_RE = re.compile(r"<[^<>]+>")
-FAILED_READS = ("?", "unknown", "unavailable", "none", "null", "")
+FAILED_READS = ("?", "unknown", "unavailable", "none", "null", "", "not run", "n/a", "na", "pending")
 
 
 def _lines(text: str) -> list[str]:
