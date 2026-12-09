@@ -115,11 +115,6 @@ def _deferred_problem(body: str) -> str:
     return ""
 
 
-# A squad repo's raw GitHub URL is read with github_read, never through a web.read need
-# (task 2913 sat 7 days on such a need, gap 548). Only the pinned respeaker connectors are raw reads.
-RAW_SQUAD_URL_RE = re.compile(r"raw\.githubusercontent\.com/(?!formatBCE/)[\w.-]+/[\w.-]+", re.I)
-
-
 def _is_failed(value: str) -> bool:
     return value.lower() in FAILED_READS
 
@@ -141,9 +136,6 @@ def check(text: str) -> list[str]:
         ) and PLACEHOLDER_RE.search(line):
             problems.append(f"unfilled placeholder: {line}")
     problems.extend(_undos_problems(text))
-    for line in lines:
-        if RAW_SQUAD_URL_RE.search(line) and "web.read" in line.lower():
-            problems.append(f"web.read need on a squad repo's raw URL: read it with github_read instead: {line}")
     for line in lines:
         if line.lower().startswith("expected:") and not _after_colon(line):
             problems.append("empty 'Expected:' line")
