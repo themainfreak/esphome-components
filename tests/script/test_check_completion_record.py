@@ -337,3 +337,16 @@ def test_doc_example_with_filled_post_deploy_before_and_after_read_replaced() ->
     done = block.replace("Status: ready for merge, not complete", "Status: complete")
     done = done.replace(done.split("Read 1:")[1].splitlines()[0], " fleetd GET /misses at 2026-12-01 10:00 -> 0 new misses (matches: yes)")
     assert check(done) == []
+
+def test_miss_739_complete_with_unrun_read_refused() -> None:
+    """Miss 739: called complete, then the live read was "?"; the reviewer found no read run."""
+    assert check(rec(read="not run", m="yes"))
+    assert check(rec(read="?", m="yes", post="?"))
+
+
+def test_miss_739_not_run_read_with_reason_ok_when_not_complete() -> None:
+    record = rec(status="ready for merge, not complete").replace(
+        "Read 1: GET /api/states/sensor.x at 10:00 -> on (matches: yes)",
+        "Read 1: miss count not reachable from the seat; need filed: connector:fleetd:GET /misses",
+    )
+    assert check(record) == []

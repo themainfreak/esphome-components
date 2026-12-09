@@ -38,7 +38,7 @@ LABEL_ONLY_RE = re.compile(
     re.I,
 )
 PLACEHOLDER_RE = re.compile(r"<[^<>]+>")
-FAILED_READS = ("?", "unknown", "unavailable", "none", "null", "")
+FAILED_READS = ("?", "unknown", "unavailable", "none", "null", "", "not run", "n/a", "na", "pending")
 
 
 def _lines(text: str) -> list[str]:
