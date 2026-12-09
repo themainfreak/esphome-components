@@ -23,15 +23,18 @@ A live acceptance item asked for `GET /api/config/device_registry/list` on the `
 
 ## Task 2886 (rework)
 
-Task 2886 asks for the same one rule. The allow rules are fleetd connector config, not in this repo, so no change here can apply it. Routes tried in task 2886's seat (all refused by the keeper, this run):
+This task cannot be closed from esphome-components. The allow rules are fleetd connector config; this repo does not hold them, so no change here can apply the rule. The task's main must route the connector change to whoever owns fleetd connector config. Until then the asking run (task 2882) should stay parked: resuming now gives the same refusal.
 
-- `connector_call {"connector":"homeassistant","method":"GET","path":"WS /config/device_registry/list"}`: refused by the keeper, "the path is one line with no spaces or fragment" (the tool does not accept the `WS ` prefix form from this seat; the asker's own check form is the same string).
+The one rule needed: `WS /config/device_registry/list` (method `WS`, path `/config/device_registry/list`), read-only, same kind as the allowed `WS /config/entity_registry/list`. Nothing else: other rules, auth and redact settings stay as they are.
+
+Routes tried from task 2886's seat (none filed a request; no request id exists):
+
+- Exact call `connector_call {"connector":"homeassistant","method":"WS","path":"/config/device_registry/list"}`: refused, HTTP 403, "WS /config/device_registry/list is not allowed on connector homeassistant: only GET /api/config, GET /api/services, GET /api/states, GET /api/states/*, GET /api/history/period, GET /api/history/period/*, GET /api/logbook, GET /api/logbook/*, WS /backup/info, WS /config/entity_registry/list, WS /homeassistant/expose_entity/list". So the only blocker is the missing allow rule. (The form `path` = `WS /config/...` with a space is rejected earlier by the keeper: "the path is one line with no spaces or fragment"; the task's evidence call 3313 used that string.)
 - `find_holder` `connector.admin` on `connector:homeassistant`: holder is squad homeassistant itself (row gap-connector.admin-6c57e987381958dd).
-- `need` `connector.admin`: refused, "a capability ask is never nested deeper than 2" (chain 2886 <- 2882 <- 2845 <- 1920 <- 1183 <- 1148); it says to use `gap_propose` instead, serving task 824.
-- `gap_propose` `set_connector` (id `homeassistant`, only the one `WS /config/device_registry/list` rule added, with and without the history/logbook `query` lists): refused both times, "only connector homeassistant's allow rules change, nothing else of it". The stored connector object is not readable from the seat, so a payload differing only in `allow` can't be built.
+- `need` `connector.admin`: refused, "a capability ask is never nested deeper than 2" (chain 2886 <- 2882 <- 2845 <- 1920 <- 1183 <- 1148); it points to `gap_propose` instead.
+- `gap_propose` `set_connector` (keys `op`, `id`, `connector` with `id`, `base_url`, `allow`; once with the history and logbook `query` lists, once without): refused both times, "only connector homeassistant's allow rules change, nothing else of it". A payload that differs only in `allow` is refused, so this looks like a defect in the fleetd check; the stored connector object is not readable from the seat to copy it exactly. The fleetd owner should look at it.
 - `subtask_request` to squad fleet: refused, "task 2886 has no parent task".
-
-No request id exists for task 2886. The steward (session reply from this seat) is the route: apply the one rule `WS /config/device_registry/list` (read-only, same kind as the allowed `WS /config/entity_registry/list`), nothing else. Pass condition: the asker's call `connector_call {"connector":"homeassistant","method":"GET","path":"WS /config/device_registry/list"}` returns a body holding the device registry list (device entries), not "matches no allow rule".
+- Escalation: session reply 954 (member homeassistant, unix time 1796782594) asks the steward to apply the rule or route it.
 
 ## Completion record
 
