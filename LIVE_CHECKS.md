@@ -47,6 +47,12 @@ task 2801 (covering 1303; not confirmed as landed); until it has, and while no C
    each read matching its expected value, says "complete". A live item whose expected value is not written
    down before the review is itself a failure: write it (entity, value) in the PR, and if the criteria give
    no read-only read for it, ask for one (step 2) instead of merging.
+11. Miss 1021 (task 3795, `esphome-components` PR 100): the review rounds ran out and the live acceptance read
+   "?" after the merge. Before `merge_ready`, run each live read the criteria name with `connector_call`
+   (read only) and quote it with its read time. A read that is not possible before the deploy is written as a
+   post-deploy check, and the report says "ready for merge, not complete". A criterion that no seat can read
+   (for example `fleetd misses --class live_failed`, memory 215) is named in the PR as a post-deploy check for
+   the fleet operator; do not claim it passed.
 
 ## Completion record (required before "complete")
 
