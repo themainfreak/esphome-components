@@ -370,9 +370,17 @@ def test_miss_739_not_run_read_with_reason_ok_when_not_complete() -> None:
     assert check(record) == []
 
 
-def test_live_checks_says_own_repo_files_need_no_web_read() -> None:
-    from pathlib import Path
+def test_web_read_need_on_squad_raw_url_refused() -> None:
+    record = rec(status="ready for merge, not complete").replace(
+        "Read 1: GET /api/states/sensor.x at 10:00 -> on (matches: yes)",
+        "Read 1: cannot read the file; need filed: web.read:raw.githubusercontent.com/themainfreak/esphome-components/main/LIVE_CHECKS.md",
+    )
+    assert any("github_read" in p for p in check(record))
 
-    doc = (Path(__file__).parents[2] / "LIVE_CHECKS.md").read_text()
-    assert "Do not file a `need` for `web.read` on" in doc
-    assert "github_read" in doc
+
+def test_respeaker_raw_url_not_refused() -> None:
+    record = rec(status="ready for merge, not complete").replace(
+        "GET /api/states/sensor.x at 10:00",
+        "GET raw.githubusercontent.com/formatBCE/Respeaker-ESPHome-integration/abc/x web.read at 10:00",
+    )
+    assert check(record) == []

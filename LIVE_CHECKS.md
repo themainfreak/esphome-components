@@ -204,7 +204,12 @@ the merge queue runs the checker by hand on a live-surface change.
 
 Task 2913 stalled for days on a `web.read` need for
 `raw.githubusercontent.com/themainfreak/esphome-components/main/LIVE_CHECKS.md`. Nobody holds `web.read` on that
-host (gap 548), and none is needed: a file of this repo or of `home` is read with `github_read` (`what: file`, `path`,
-`ref`) or the worktree's own copy, and the squad's other repos the same way. A criterion that names a raw GitHub URL
-of a squad repo is answered by that read, quoted with its ref and read time. Do not file a `need` for `web.read` on `raw.githubusercontent.com` for a squad repo. The only raw-GitHub reads the squad has are the pinned
-`github-raw-respeaker` and `github-api-respeaker` connectors (formatBCE/Respeaker-ESPHome-integration).
+host (gap 548), and none is needed. Read the file of a readable squad repo (`esphome-components`, `home`,
+`coreelec-portkey`, `portkey-media`, `remux`, `stream-curator`) with `github_read`, for example
+`github_read {repo: "esphome-components", what: "file", path: "LIVE_CHECKS.md", ref: "main"}`, and quote the ref and
+read time. A repo the seat cannot read (a 403, such as `portkey`) needs a `repo.read` need or a subtask, never a
+`web.read` need. The only raw-GitHub reads the squad has are the pinned `github-raw-respeaker` and
+`github-api-respeaker` connectors (formatBCE/Respeaker-ESPHome-integration).
+
+`script/check_completion_record.py` enforces this: a record line that names `web.read` together with a raw
+GitHub URL of a squad repo is refused (exit 1) and says to use `github_read`.
