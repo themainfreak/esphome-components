@@ -206,6 +206,5 @@ Task 2913 stalled for days on a `web.read` need for
 `raw.githubusercontent.com/themainfreak/esphome-components/main/LIVE_CHECKS.md`. Nobody holds `web.read` on that
 host (gap 548), and none is needed: a file of this repo or of `home` is read with `github_read` (`what: file`, `path`,
 `ref`) or the worktree's own copy, and the squad's other repos the same way. A criterion that names a raw GitHub URL
-of a squad repo is answered by that read, quoted with its ref and read time. Do not file a `need` for `web.read` on
-`raw.githubusercontent.com` for a squad repo. The only raw-GitHub reads the squad has are the pinned
+of a squad repo is answered by that read, quoted with its ref and read time. Do not file a `need` for `web.read` on `raw.githubusercontent.com` for a squad repo. The only raw-GitHub reads the squad has are the pinned
 `github-raw-respeaker` and `github-api-respeaker` connectors (formatBCE/Respeaker-ESPHome-integration).
