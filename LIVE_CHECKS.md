@@ -199,17 +199,3 @@ Status of the loadout: the reviewer's instructions and the point where fleetd ac
 fleet-owned and are not in this repo, so this repo cannot wire the checker in. The subtask request to squad
 fleet was refused (task 2769 has no parent task); the main must route it. Until it is wired, the reviewer or
 the merge queue runs the checker by hand on a live-surface change.
-
-## Reading this repo's own files: not a `web.read` (task 2913, gap 548)
-
-Task 2913 stalled for days on a `web.read` need for
-`raw.githubusercontent.com/themainfreak/esphome-components/main/LIVE_CHECKS.md`. Nobody holds `web.read` on that
-host (gap 548), and none is needed. Read the file of a readable squad repo (`esphome-components`, `home`,
-`coreelec-portkey`, `portkey-media`, `remux`, `stream-curator`) with `github_read`, for example
-`github_read {repo: "esphome-components", what: "file", path: "LIVE_CHECKS.md", ref: "main"}`, and quote the ref and
-read time. A repo the seat cannot read (a 403, such as `portkey`) needs a `repo.read` need or a subtask, never a
-`web.read` need. The only raw-GitHub reads the squad has are the pinned `github-raw-respeaker` and
-`github-api-respeaker` connectors (formatBCE/Respeaker-ESPHome-integration).
-
-`script/check_completion_record.py` enforces this: a record line that names `web.read` together with a raw
-GitHub URL of a squad repo is refused (exit 1) and says to use `github_read`.
