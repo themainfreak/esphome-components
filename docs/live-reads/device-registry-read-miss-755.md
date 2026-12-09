@@ -21,6 +21,12 @@ A live acceptance item asked for `GET /api/config/device_registry/list` on the `
 - Need 1232 (gap 530) is the LG TV task's request for the same read (see `docs/live-reads/lg-tv-home-197.md`). This seat has no need-read tool and the blockers view shows no row for it (read 2026-12-01T23:57:12Z), so its state is not observed. Rule: one request for one rule. Whoever holds a need-read tool reads 1231 and 1232 first; if both are open, close one as a duplicate of the other; if both are closed or failed, file one `need` for `connector.read` on `connector:homeassistant` and quote its id here.
 - Scope: the GET path in the task title is not a real Home Assistant endpoint. `WS /config/device_registry/list` is the same read-only registry data, in the same form as the allowed `WS /config/entity_registry/list`. It is not a wider right. The `GET /api/config/device_registry/list` form stays refused for good.
 
+## Task 2886 (rework)
+
+- Task 2886 asks for the same one rule. The allow rules are fleetd connector config, not in this repo, so no change here can apply it. This seat has no connector_call, need or gap_propose tool in this run, so no read was made.
+- Task 2886's earlier merge (docs only) was reverted because the live check still saw the refusal. The rule must be applied by the connector holder (fleet squad): add `WS /config/device_registry/list`, read-only, nothing else; keep auth and redact settings unchanged.
+- Passes when `connector_call homeassistant WS /config/device_registry/list` returns 2xx with a list of device entries.
+
 ## Completion record
 
 This is the only completion block in this file.
