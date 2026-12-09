@@ -23,9 +23,15 @@ A live acceptance item asked for `GET /api/config/device_registry/list` on the `
 
 ## Task 2886 (rework)
 
-- Task 2886 asks for the same one rule. The allow rules are fleetd connector config, not in this repo, so no change here can apply it. This seat has no connector_call, need or gap_propose tool in this run, so no read was made.
-- Task 2886's earlier merge (docs only) was reverted because the live check still saw the refusal. The rule must be applied by the connector holder (fleet squad): add `WS /config/device_registry/list`, read-only, nothing else; keep auth and redact settings unchanged.
-- Passes when `connector_call homeassistant WS /config/device_registry/list` returns 2xx with a list of device entries.
+Task 2886 asks for the same one rule. The allow rules are fleetd connector config, not in this repo, so no change here can apply it. Routes tried in task 2886's seat (all refused by the keeper, this run):
+
+- `connector_call {"connector":"homeassistant","method":"GET","path":"WS /config/device_registry/list"}`: refused by the keeper, "the path is one line with no spaces or fragment" (the tool does not accept the `WS ` prefix form from this seat; the asker's own check form is the same string).
+- `find_holder` `connector.admin` on `connector:homeassistant`: holder is squad homeassistant itself (row gap-connector.admin-6c57e987381958dd).
+- `need` `connector.admin`: refused, "a capability ask is never nested deeper than 2" (chain 2886 <- 2882 <- 2845 <- 1920 <- 1183 <- 1148); it says to use `gap_propose` instead, serving task 824.
+- `gap_propose` `set_connector` (id `homeassistant`, only the one `WS /config/device_registry/list` rule added, with and without the history/logbook `query` lists): refused both times, "only connector homeassistant's allow rules change, nothing else of it". The stored connector object is not readable from the seat, so a payload differing only in `allow` can't be built.
+- `subtask_request` to squad fleet: refused, "task 2886 has no parent task".
+
+No request id exists for task 2886. The steward (session reply from this seat) is the route: apply the one rule `WS /config/device_registry/list` (read-only, same kind as the allowed `WS /config/entity_registry/list`), nothing else. Pass condition: the asker's call `connector_call {"connector":"homeassistant","method":"GET","path":"WS /config/device_registry/list"}` returns a body holding the device registry list (device entries), not "matches no allow rule".
 
 ## Completion record
 
@@ -35,7 +41,7 @@ This is the only completion block in this file.
 Live items: WS /config/device_registry/list on the homeassistant connector answers instead of being refused
 Expected: the call returns the device registry list (a successful result)
 Read 1: connector_call homeassistant WS /config/device_registry/list at 2026-12-01T23:52:55Z (task 3036) -> refused, HTTP 403 "WS /config/device_registry/list is not allowed on connector homeassistant: only GET /api/config, GET /api/services, GET /api/states, GET /api/states/*, GET /api/history/period, GET /api/history/period/*, GET /api/logbook, GET /api/logbook/*, WS /backup/info, WS /config/entity_registry/list, WS /homeassistant/expose_entity/list" (matches: no)
-Post-deploy check: pending, the rule is not applied (requests for the rule, state not observed at 2026-12-01T23:57:12Z: need 1231 / gap 529 / blocker 8628, and need 1232 / gap 530)
+Post-deploy check: pending, the rule is not applied; task 2886 has no filed request (every route refused, see the Task 2886 section); older needs 1231 / 1232 not observed
 Synced and healthy (GitOps) / previous build ready to reflash (firmware): n/a, documentation only
 Undos: git revert of the merge commit
 Status: ready for merge, not complete
