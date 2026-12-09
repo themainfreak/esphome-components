@@ -102,7 +102,8 @@ def test_cli_exit_codes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None
     earlier = tmp_path / "e.json"
     good.write_text(json.dumps(verdict()), encoding="utf-8")
     bad.write_text(json.dumps(verdict(live_acceptance=[])), encoding="utf-8")
-    earlier.write_text(json.dumps(verdict(live_acceptance=[ITEM, OTHER])), encoding="utf-8")
+    earlier_verdict = verdict(live_acceptance=[ITEM, OTHER])
+    earlier.write_text(json.dumps(earlier_verdict), encoding="utf-8")
     for argv, code in (
         (["x", str(good)], 0),
         (["x", str(bad)], 1),
