@@ -200,10 +200,6 @@ def test_matches_yes_with_note_accepted() -> None:
     assert check(rec(m="yes, quoted above")) == []
 
 
-def test_failed_read_refused_even_when_not_complete() -> None:
-    assert check(rec(read="?", post="pending", status="ready for merge, not complete"))
-
-
 def _miss_759_record() -> str:
     from pathlib import Path
 
@@ -216,9 +212,8 @@ def test_miss_759_record_accepted() -> None:
 
 
 def test_miss_759_record_refused_when_complete() -> None:
-    assert check(
-        _miss_759_record().replace("Status: ready for merge, not complete", "Status: complete")
-    )
+    problems = check(_miss_759_record().replace("Status: ready for merge, not complete", "Status: complete"))
+    assert any("post-deploy check is pending" in p for p in problems)
 
 
 def _miss_755_record() -> str:
@@ -236,6 +231,112 @@ def test_miss_755_record_refused_when_complete() -> None:
     assert check(
         _miss_755_record().replace("Status: ready for merge, not complete", "Status: complete")
     )
+
+
+@pytest.mark.parametrize("read", ["?", "unknown", "unavailable", "none", "", "  "])
+def test_failed_read_refused_when_not_complete(read: str) -> None:
+    text = rec(read=read, post="pending", status="ready for merge, not complete")
+    assert any("failed read" in p for p in check(text))
+
+
+NOT_COMPLETE = "ready for merge, not complete"
+ARROW_READ = "Read 1: GET /api/states/sensor.x at 10:00 -> on (matches: yes)"
+NEED = "no read can run here; need filed: connector:fleetd:GET /misses"
+
+
+@pytest.mark.parametrize("body", ["not run", "need", "need filed", "need filed: x", "need: connector:fleetd:GET /m"])
+def test_deferred_read_needs_reason_and_target(body: str) -> None:
+    text = rec(post="pending", status=NOT_COMPLETE).replace(ARROW_READ, "Read 1: " + body)
+    assert any("needs a reason" in p or "no real reason" in p for p in check(text))
+
+
+def test_valid_deferred_read_ok_but_not_when_complete() -> None:
+    text = rec(post="pending", status=NOT_COMPLETE).replace(ARROW_READ, "Read 1: " + NEED)
+    assert check(text) == []
+    done = rec(post=GOOD_POST, status="complete").replace(ARROW_READ, "Read 1: " + NEED + " (matches: yes)")
+    assert any("did not run" in p for p in check(done))
+
+
+def test_no_live_items_allows_na_read() -> None:
+    text = rec(post="pending", status=NOT_COMPLETE).replace(ARROW_READ, "Read 1: n/a")
+    assert any("needs a reason" in p for p in check(text))
+    assert check(text.replace("Live items: sensor.x", "Live items: none")) == []
+
+
+def test_na_read_does_not_pass_complete_with_live_items() -> None:
+    text = rec().replace(ARROW_READ, "Read 1: n/a (matches: yes)")
+    assert check(text)
+
+
+def test_doc_example_is_deferred_not_a_standin() -> None:
+    block = _misses_example()
+    assert "->" not in block.split("Read 1:")[1].splitlines()[0]
+
+
+def test_pending_in_entity_name_is_not_pending() -> None:
+    text = rec(post="11:00 on").replace("Post-deploy check: sensor.x", "Post-deploy check: sensor.pending_updates")
+    assert check(text) == []
+
+
+def test_bare_synced_label_refused() -> None:
+    text = rec().replace("Synced and healthy / previous build ready to reflash: build 1", "Synced and healthy")
+    assert any("no value after the label" in p for p in check(text))
+
+
+def _with_read(body: str, status: str = NOT_COMPLETE, post: str = "pending") -> str:
+    return rec(post=post, status=status).replace(ARROW_READ, body)
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "Read 1: unknown; need filed: connector:?",
+        "Read 1: no access; need filed: connector:<target>",
+        "Read 1: ?; need filed: connector:fleetd:GET /m",
+    ],
+)
+def test_placeholder_deferred_reads_refused(body: str) -> None:
+    assert any("placeholder" in p or "no real reason" in p for p in check(_with_read(body)))
+    second = _with_read(ARROW_READ + "\n" + body.replace("Read 1", "Read 2"))
+    assert any("placeholder" in p or "no real reason" in p for p in check(second))
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "Read 1: n/a; no access; need filed: connector:fleetd:GET /misses (matches: yes)",
+        "Read 1: no access; need filed: connector:fleetd:GET /misses (matches: yes)",
+    ],
+)
+def test_deferred_read_refused_on_complete(body: str) -> None:
+    assert any("did not run" in p for p in check(_with_read(body, "complete", GOOD_POST)))
+
+
+@pytest.mark.parametrize("note", ["", " (matches: yes)"])
+@pytest.mark.parametrize("status", [NOT_COMPLETE, "complete"])
+def test_no_live_items_na_read_passes_at_both_statuses(note: str, status: str) -> None:
+    text = _with_read("Read 1: n/a" + note, status, GOOD_POST).replace("Live items: sensor.x", "Live items: none")
+    assert check(text) == []
+
+
+def test_na_read_refused_with_conflicting_live_items() -> None:
+    text = _with_read("Read 1: n/a", NOT_COMPLETE).replace("Live items: sensor.x", "Live items: none\nLive items: sensor.x")
+    assert any("needs a reason" in p for p in check(text))
+
+
+def test_prose_starting_with_previous_build_passes_but_bare_label_fails() -> None:
+    assert check(rec() + "\nPrevious build is available from CI.\n") == []
+    bare = rec().replace("Synced and healthy / previous build ready to reflash: build 1", "Previous build ready to reflash")
+    assert any("no value after the label" in p for p in check(bare))
+
+
+def test_doc_example_with_filled_post_deploy_before_and_after_read_replaced() -> None:
+    block = _misses_example().replace("-> pending", "-> 2026-12-01 10:00 0 new misses")
+    assert check(block) == []
+    assert any("did not run" in p for p in check(block.replace("Status: ready for merge, not complete", "Status: complete")))
+    done = block.replace("Status: ready for merge, not complete", "Status: complete")
+    done = done.replace(done.split("Read 1:")[1].splitlines()[0], " fleetd GET /misses at 2026-12-01 10:00 -> 0 new misses (matches: yes)")
+    assert check(done) == []
 
 
 def _miss_990_record() -> str:
@@ -264,6 +365,6 @@ def test_miss_739_complete_with_unrun_read_refused() -> None:
 def test_miss_739_not_run_read_with_reason_ok_when_not_complete() -> None:
     record = rec(status="ready for merge, not complete").replace(
         "Read 1: GET /api/states/sensor.x at 10:00 -> on (matches: yes)",
-        "Read 1: miss count not reachable from the seat, need filed",
+        "Read 1: miss count not reachable from the seat; need filed: connector:fleetd:GET /misses",
     )
     assert check(record) == []
