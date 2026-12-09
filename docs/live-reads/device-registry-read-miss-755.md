@@ -82,3 +82,16 @@ Task 3827 asked for one allow rule covering the class, for example `WS /config/d
 - `connector_call` `homeassistant` `WS` `/config/device_registry/list`: refused, HTTP 403, same allow-rule list as above (11 rules, no device registry rule).
 
 What is needed from someone who can edit the connector config: add the single rule `WS /config/device_registry/*` (read-only, covers `list`) to connector `homeassistant` and keep the 11 existing rules. Nothing wider. Until then the capability is not available to task 2845 and its checks (rule allowed, webostv `sw_version` and `model` quoted with a read time) cannot run.
+
+### Task 3827, rework round 1 (routes tried again)
+
+Read time of every refusal below: see each line (UTC).
+
+- Class rule versus single path: `WS /config/device_registry/*` is the same kind of right as the earlier `/list` request, read only (a websocket `config/device_registry/*` read, same as the allowed `WS /config/entity_registry/list`). The task asks for the class rule so later paths join one request. If the owner prefers the narrow form, `WS /config/device_registry/list` alone meets task 2845's need. The class rule supersedes the single-path rule; it is not applied either way.
+- `subtask_request` to squad fleet: refused, "task 3827 has no parent task".
+- `need` `connector.admin` on `connector:homeassistant`: refused, "a capability request 5 deep (3827 <- 2845 <- 1920 <- 1183 <- 1148): never nested deeper than 2"; it points to `gap_propose`, saying it serves task 824.
+- `gap_propose` `set_connector` (id `homeassistant`, base_url, the 11 existing rules plus `WS /config/device_registry/*`, reason naming task 824): refused again, HTTP 403, "connector homeassistant is not the one this task's gap names (`connector:homeassistant WS /config/device_registry/list`)". The keeper compares the connector id with the whole gap target string, so no connector id can match. This is a keeper defect (set_connector cannot be filed for a gap whose target is `connector:<id> <resource>`); it is reported here and in the session reply, with the payload above. No request id exists: nothing could be filed ("none filed").
+- Post-deploy read-only check: `connector_call homeassistant WS /config/device_registry/list` must return the registry body, then the webostv device `sw_version` and `model` are quoted with the read time.
+- Undo: `git revert` of this docs commit; the connector rule, once applied, is removed by restoring the previous 11-rule allow list.
+
+Status: ready for merge, not complete. The capability is not available to task 2845.
