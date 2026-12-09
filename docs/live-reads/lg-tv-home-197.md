@@ -11,7 +11,7 @@ Device identifiers (IP, MAC) are not repeated here; home#197 names the TV and it
 - The `home` device inventory (reserved IP, MAC) was not read. Whether it names this TV is unknown, so the
   tie to the home#197 address is unproven. Quoting entities.yaml at a named commit with its read time is pending: it needs `repo.read` on
   `repo:home`, which this seat does not have. Until then the provenance stays unproven.
-- Read 1: GET /api/states/<webostv media player> at 2026-12-01T08:13:46Z (wall clock of task 2888's run right after the
+- Read 1: GET /api/states/(the webostv media player) at 2026-12-01T08:13:46Z (wall clock of task 2888's run right after the
   connector call; the connector answer has no time; last_changed 2026-11-30T18:41:51Z): state `unavailable`. The device is not answering, so there is no version.
   `unavailable` is a failed read (LIVE_CHECKS.md step 9), not a pass.
 
@@ -45,7 +45,7 @@ Once granted, the run reads that list and finds the webostv device's `model` and
 ```
 Live items: model, webOS version and firmware version of the LG TV in home#197
 Expected: webostv device (media_player named in home#197): model = a non-empty string (the exact value is read from the registry, none is assumed), sw_version = a non-empty webOS firmware string; MAC connection equal to the home inventory MAC for the tie
-Read 1: GET /api/states/<webostv media player> at 2026-12-01T08:13:46Z (last_changed 2026-11-30T18:41:51Z) -> state "unavailable" (matches: no, failed read); no version was readable
+Read 1: GET /api/states/(the webostv media player) at 2026-12-01T08:13:46Z (last_changed 2026-11-30T18:41:51Z) -> state "unavailable" (matches: no, failed read); no version was readable
 Post-deploy check: (device of the webostv media player, model non-empty), (same device, sw_version non-empty), (same device, MAC connection = inventory MAC; only if the inventory names the TV and the device has a MAC connection, else the tie stays unproven), read by WS /config/device_registry/list -> pending (need 1232, connector.read, not granted)
 Synced and healthy (GitOps) / previous build ready to reflash (firmware): n/a, documentation only
 Undos: git revert of the merge commit

@@ -384,3 +384,60 @@ def test_respeaker_raw_url_not_refused() -> None:
         "GET raw.githubusercontent.com/formatBCE/Respeaker-ESPHome-integration/abc/x web.read at 10:00",
     )
     assert check(record) == []
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "no access; need filed: connector.read:connector:fleetd:GET /misses",
+        "need filed: connector:fleetd:GET /misses; because no access",
+    ],
+)
+def test_deferred_dotted_kind_and_reason_after_marker_accepted(body: str) -> None:
+    assert check(_with_read("Read 1: " + body, NOT_COMPLETE)) == []
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "no access; need filed: connector:fleetd",
+        "no access; need filed: connector:fleetd:?",
+        "no access; need filed: connector:fleetd:unknown",
+        "pending; need filed: connector:fleetd:GET /m",
+    ],
+)
+def test_bad_deferred_forms_refused(body: str) -> None:
+    assert check(_with_read("Read 1: " + body, NOT_COMPLETE))
+
+
+def test_arrow_deferred_read_refused_when_complete() -> None:
+    body = "Read 1: cannot run -> no access; need filed: connector:fleetd:GET /m (matches: yes)"
+    assert any("did not run" in p for p in check(_with_read(body, "complete")))
+
+
+def test_n_a_read_with_matches_yes_note_ok() -> None:
+    text = _with_read("Read 1: n/a (matches: yes, quoted above)", NOT_COMPLETE).replace(
+        "Live items: sensor.x", "Live items: none"
+    )
+    assert check(text) == []
+
+
+def test_placeholder_on_read_2_refused() -> None:
+    text = rec().replace("Read 1:", "Read 2: <path> at <time> -> <output> (matches: yes)\nRead 1:")
+    assert any("placeholder" in p for p in check(text))
+
+
+def test_synced_label_with_trailing_prose_refused_when_complete() -> None:
+    text = rec().replace(
+        "Synced and healthy / previous build ready to reflash: build 1",
+        "Synced and healthy (GitOps), to confirm after deploy",
+    )
+    assert check(text)
+
+
+def test_pending_inside_output_word_not_refused() -> None:
+    assert check(rec(post="11:00 pending_jobs 0")) == []
+
+
+@pytest.mark.parametrize("token", ["?", "unknown", "unavailable", "none", "null", "not run", "n/a", "na", "pending"])
+def test_every_failed_token_refused_at_not_complete(token: str) -> None:
+    assert check(rec(read=token, status=NOT_COMPLETE))
