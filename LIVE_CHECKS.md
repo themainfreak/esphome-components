@@ -153,7 +153,9 @@ review and before any report:
 - Before you report, run `python3 script/check_completion_record.py <file>` on the record and stop on a
   non-zero exit.
 
-## Rounds exhausted on a missing live read (miss 759)
+## Rounds exhausted on a missing live read (miss 759, miss 990)
+
+Miss 990 (task 234, `home` PR 189): review rounds ran out (recorded why: "the builder can't fix the blocking findings in its rounds: a capability fix"); its record is `docs/live-reads/live-checks-miss-990.md`.
 
 Miss 759 (task 2852, `esphome-components` PR 59): the review ran out of rounds because the change was called
 complete before its live items were read ("?"). Before the first `merge_ready`, the PR body must already hold

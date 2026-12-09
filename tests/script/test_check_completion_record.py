@@ -238,6 +238,23 @@ def test_miss_755_record_refused_when_complete() -> None:
     )
 
 
+def _miss_990_record() -> str:
+    from pathlib import Path
+
+    doc = (Path(__file__).parents[2] / "docs/live-reads/live-checks-miss-990.md").read_text()
+    return doc.split("```")[1].removeprefix("\n")
+
+
+def test_miss_990_record_accepted() -> None:
+    assert check(_miss_990_record()) == []
+
+
+def test_miss_990_record_refused_when_complete() -> None:
+    assert check(
+        _miss_990_record().replace("Status: ready for merge, not complete", "Status: complete")
+    )
+
+
 def test_miss_739_complete_with_unrun_read_refused() -> None:
     """Miss 739: called complete, then the live read was "?"; the reviewer found no read run."""
     assert check(rec(read="not run", m="yes"))
